@@ -1,4 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Secret Santa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -167,6 +171,9 @@ footer { text-align: center; color: var(--muted); font-weight: 700; font-size: .
 
 @media (prefers-reduced-motion: reduce) { .giftbtn svg, .zz, .reveal .pop, .reveal .name { animation: none !important; } }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body>
 
 <div class="garland" aria-hidden="true"></div>
 <div class="wrap">
@@ -244,6 +251,25 @@ footer { text-align: center; color: var(--muted); font-weight: 700; font-size: .
 
   <section class="card status" id="statusCard">
     <p class="hint" id="statusMsg">Turning on the lights…</p>
+  </section>
+
+  <!-- Sign in -->
+  <section class="card" id="signinCard" hidden>
+    <span class="doodle" data-d="star"></span>
+    <h2>Hello there!</h2>
+    <p class="hint" id="signinHint">Type your email and we'll send you a magic link. Tap it and you're in, no password needed.</p>
+    <label for="signinEmail">Your email
+      <input id="signinEmail" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email" inputmode="email">
+    </label>
+    <div class="row c"><button class="btn btn-red" id="signinBtn" type="button">Send me the link</button></div>
+    <p class="err" id="signinErr" hidden></p>
+  </section>
+
+  <!-- First visit: nobody is organizing yet -->
+  <section class="card center" id="claimCard" hidden>
+    <h2>Who's organizing?</h2>
+    <p class="hint">Nobody runs this Secret Santa yet. If it's you, tap below. Only the first person to tap becomes the organizer.</p>
+    <div class="row c"><button class="btn btn-gold" id="claimBtn" type="button">I'm the organizer</button></div>
   </section>
 
   <div class="hello" id="hello" hidden>
@@ -335,7 +361,7 @@ footer { text-align: center; color: var(--muted); font-weight: 700; font-size: .
     <p class="err" id="adminErr" hidden></p>
   </section>
 
-  <footer>Nobody knows who drew whom, not even the organizer.</footer>
+  <footer>Nobody knows who drew whom, not even the organizer.<span id="signoutWrap" hidden> · <button class="link" id="signoutBtn" type="button">Sign out</button></span></footer>
 </div>
 
 <script>
@@ -430,12 +456,18 @@ const DOODLES = {
 };
 document.querySelectorAll("[data-d]").forEach(el => el.innerHTML = DOODLES[el.dataset.d]);
 
+/* ---------- Supabase ---------- */
+// Public project address and publishable key: safe to ship in the page.
+// The database's row-level security rules decide who can read or change what.
+const SUPABASE_URL = "https://tmbnpjxdxsorxzjjleuc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_IjYwVASIfUThoEyU-aXtsw_h-3mMvhL";
+
 /* ---------- State ---------- */
 const S = {
-  db: null, user: null, assets: null, uid: null, isOwner: false,
+  sb: null, uid: null, isOwner: false,
   config: null, configLoaded: false,
   members: {}, membersLoaded: false,
-  pick: null, myList: [], theirList: [], theirFor: null,
+  lists: {}, myList: [], pick: null,
   revealed: false, drawing: false, editing: false, buddy: "biscuit",
   resetArmed: false, photo: null, adding: false
 };
@@ -445,62 +477,67 @@ const round = () => cfg().round || 0;
 const me = () => S.members[S.uid];
 const boss = () => S.isOwner && !S.asFamily;
 const drew = m => !!m && phase() === "pige" && m.drewRound === round();
+const itemsOf = id => (id && S.lists[id]) || [];
 
 function status(msg) { $("#statusCard").hidden = !msg; $("#statusMsg").textContent = msg || ""; }
 function showErr(el, msg) { if (!el) return; el.textContent = msg || ""; el.hidden = !msg; }
-const NO_ACCESS = "Sign in to claude.ai with the email address your invitation was sent to, so you can join the Secret Santa.";
-const READ_ONLY = "You only have view access. Ask the organizer to invite you as an Editor.";
+const OOPS = "Oops, that didn't work. Check your connection and try again in a moment.";
 
 /* ---------- Start ---------- */
 async function boot() {
-  if (!window.claude || !window.claude.use) { status("Open this page on claude.ai to join the Secret Santa."); return; }
-  const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
-  S.db = db; S.user = user;
-  if (!db || !user) { status(NO_ACCESS); return; }
-  const meInfo = await user.me();
-  S.uid = meInfo.id; S.isOwner = meInfo.isOwner;
-  if (!S.uid) { status(NO_ACCESS); return; }
-  if (meInfo.name) $("#joinName").value = meInfo.name.split(" ")[0];
-  claude.use("assets").then(a => { S.assets = a; $("#photoRow").hidden = !a; });
-
-  const slow = setTimeout(() => { if (!S.configLoaded || !S.membersLoaded) status("The Secret Santa is taking a while to answer. Check your connection; the page will update on its own."); }, 10000);
-  const fail = e => { clearTimeout(slow); status(e.code === "revoked" ? "You no longer have access to this Secret Santa." : "Can't reach the Secret Santa right now. Reload the page in a moment."); };
-
-  db.doc("config/main").onSnapshot(s => {
-    S.config = s.exists ? s.data() : null;
-    if (!s.metadata.fromCache) S.configLoaded = true;
-    S.resetArmed = false;
-    if (S.configLoaded && S.membersLoaded) clearTimeout(slow);
-    fillEvInputs(); render();
-  }, fail);
-  db.collection("members").onSnapshot(s => {
-    S.members = {};
-    s.docs.forEach(d => S.members[d.id] = d.data());
-    if (!s.metadata.fromCache) S.membersLoaded = true;
-    if (S.configLoaded && S.membersLoaded) clearTimeout(slow);
-    render();
-  }, fail);
-  db.doc("data/users/" + S.uid + "/pick").onSnapshot(s => {
-    S.pick = s.exists ? s.data() : null;
-    watchTheirList(); render();
-  }, () => {});
-  db.doc("wishlists/" + S.uid).onSnapshot(s => {
-    S.myList = s.exists && Array.isArray(s.data().items) ? s.data().items : [];
-    renderMyNote();
-  }, () => {});
+  if (!window.supabase) { status("The page couldn't load. Check your connection and reload."); return; }
+  S.sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true } });
+  const { data } = await S.sb.auth.getSession();
+  S.sb.auth.onAuthStateChange((ev, session) => {
+    if (session && !S.uid) start(session);
+    if (ev === "SIGNED_OUT") location.reload();
+  });
+  if (data.session) start(data.session);
+  else { status(""); $("#signinCard").hidden = false; }
 }
 
-let unTheir = null;
-function watchTheirList() {
-  const to = S.pick && S.pick.round === round() ? S.pick.to : null;
-  if (to === S.theirFor) return;
-  if (unTheir) { unTheir(); unTheir = null; }
-  S.theirFor = to; S.theirList = [];
-  if (!to) return;
-  unTheir = S.db.doc("wishlists/" + to).onSnapshot(s => {
-    S.theirList = s.exists && Array.isArray(s.data().items) ? s.data().items : [];
-    render();
-  }, () => {});
+function start(session) {
+  if (S.uid) return;
+  S.uid = session.user.id;
+  $("#signinCard").hidden = true;
+  $("#signoutWrap").hidden = false;
+  $("#photoRow").hidden = false;
+  status("Turning on the lights…");
+  const slow = setTimeout(() => { if (!S.configLoaded) status("The Secret Santa is taking a while to answer. Check your connection; the page will update on its own."); }, 10000);
+  refresh().then(() => clearTimeout(slow));
+  // Live updates: whenever anything changes, fetch a fresh copy
+  const ch = S.sb.channel("secret-santa");
+  for (const table of ["config", "members", "wishlists", "picks"])
+    ch.on("postgres_changes", { event: "*", schema: "public", table }, () => refreshSoon());
+  ch.subscribe();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshSoon(); });
+}
+
+let refreshTimer = null;
+function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 250); }
+
+async function refresh() {
+  const sb = S.sb;
+  const [c, m, p, w] = await Promise.all([
+    sb.from("config").select("*").eq("id", 1).maybeSingle(),
+    sb.from("members").select("*"),
+    sb.from("picks").select("round,receiver").eq("giver", S.uid),
+    sb.from("wishlists").select("user_id,items")
+  ]);
+  if (c.error || m.error) { status("Can't reach the Secret Santa right now. Reload the page in a moment."); return; }
+  const before = JSON.stringify(S.config);
+  S.config = c.data; S.configLoaded = true;
+  S.isOwner = !!c.data && c.data.owner === S.uid;
+  if (JSON.stringify(S.config) !== before) { S.resetArmed = false; fillEvInputs(); }
+  S.members = {};
+  for (const r of m.data) S.members[r.user_id] = { prenom: r.prenom, buddy: r.buddy, joinedAt: Date.parse(r.joined_at), drewRound: r.drew_round };
+  S.membersLoaded = true;
+  const mine = (p.data || []).find(x => x.round === round());
+  S.pick = mine ? { round: mine.round, to: mine.receiver } : null;
+  S.lists = {};
+  for (const r of (w.data || [])) S.lists[r.user_id] = Array.isArray(r.items) ? r.items : [];
+  if (!S.listDirty) S.myList = itemsOf(S.uid);
+  render();
 }
 
 /* ---------- Render ---------- */
@@ -512,16 +549,16 @@ function daysToXmas() {
 }
 
 function render() {
-  if (!S.configLoaded && !S.membersLoaded) return;
-  watchTheirList();
+  if (!S.configLoaded) return;
   const c = cfg(), m = me(), ph = phase();
 
+  $("#claimCard").hidden = !!c.owner;
   $("#evNameOut").textContent = c.name || "";
   const pl = $("#evPills"); pl.innerHTML = "";
   if (c.budget) pl.append(h("span", { class: "pill" }, h("i"), "Budget: " + c.budget));
   if (c.date) pl.append(h("span", { class: "pill g" }, h("i"), "Exchange: " + c.date));
 
-  if (!m && ph !== "inscriptions") status("The draw has already started, so sign-ups are closed. Ask the organizer to add you.");
+  if (!m && ph !== "inscriptions") status("The draw has already started, so sign-ups are closed. Ask the organizer to restart the draw so you can join.");
   else status("");
   const showJoin = (!m && ph === "inscriptions") || (m && S.editing);
   $("#joinCard").hidden = !showJoin;
@@ -577,7 +614,7 @@ const SAMPLE_LIST = [
   { id: "s2", t: "Dark chocolate with sea salt (example)", u: "" },
   { id: "s3", t: "A big mug for hot cocoa (example)", u: "" }
 ];
-let demoKey = "", unDemo = null;
+let demoKey = "";
 function fillDemoSelect() {
   const ids = Object.keys(S.members).filter(id => id !== S.uid);
   const key = ids.map(id => id + ":" + S.members[id].prenom).join("|");
@@ -593,12 +630,7 @@ function fillDemoSelect() {
   sel.value = S.demoTo || "";
 }
 function setDemo(id) {
-  S.demoTo = id; S.demoStage = "draw"; S.demoList = [];
-  if (unDemo) { unDemo(); unDemo = null; }
-  if (id && id !== "sample") unDemo = S.db.doc("wishlists/" + id).onSnapshot(s => {
-    S.demoList = s.exists && Array.isArray(s.data().items) ? s.data().items : [];
-    render();
-  }, () => {});
+  S.demoTo = id; S.demoStage = "draw";
   render();
   if (id) $("#pickCard").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -626,7 +658,7 @@ function renderDemo(box) {
       h("div", { class: "pop", html: buddy(sample ? SAMPLE.buddy : buddyOf(them, S.demoTo)) }),
       h("p", { class: "name" }, nm),
       h("p", { class: "hint" }, "🤫 It's our little secret!")),
-    note(sample ? SAMPLE_LIST : S.demoList, false, nm),
+    note(sample ? SAMPLE_LIST : itemsOf(S.demoTo), false, nm),
     h("div", { class: "row c" }, h("button", { class: "btn btn-sm", type: "button", onclick: () => { S.demoStage = "draw"; render(); } }, "Play it again")));
 }
 
@@ -666,13 +698,15 @@ function renderPick() {
       h("div", { class: "pop", html: buddy(buddyOf(them, pick.to)) }),
       h("p", { class: "name" }, nm),
       h("p", { class: "hint" }, "🤫 It's our little secret!")),
-    note(S.theirList, false, nm),
+    note(itemsOf(pick.to), false, nm),
     h("div", { class: "row c" }, h("button", { class: "btn btn-sm", type: "button", onclick: () => { S.revealed = false; render(); } }, "Close the box"))
   );
 }
 
-function photo(id, big) {
-  const src = "/_blob/" + id;
+// Photos live in the "photos" bucket under <user id>/<random name>
+const PHOTO_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|gif|webp)$/;
+function photo(path, big) {
+  const src = S.sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
   const a = h("a", { class: "ph" + (big ? " ph-big" : ""), href: src, target: "_blank", rel: "noopener noreferrer", "aria-label": "Open the photo" });
   const img = h("img", { src, alt: "", loading: "lazy" });
   img.onerror = () => { a.classList.add("broken"); a.replaceChildren("📷"); a.title = "Photo unavailable"; };
@@ -684,7 +718,7 @@ function note(items, mine, who) {
   const ul = h("ul", null, items.map(it => {
     const t = h("span", { class: "t" }, it.t || "");
     if (it.u && /^https:\/\//i.test(it.u)) t.append(h("a", { href: it.u, target: "_blank", rel: "noopener noreferrer" }, "see link ↗"));
-    const img = it.img && /^[0-9a-f]{32}$/.test(it.img) ? photo(it.img, !mine) : null;
+    const img = it.img && PHOTO_PATH.test(it.img) ? photo(it.img, !mine) : null;
     return h("li", { class: img ? "has-img" : "" }, h("span", { class: "hrt", "aria-hidden": "true" }, "♥"), img, t,
       mine ? h("button", { class: "x", type: "button", "aria-label": "Remove " + (it.t || "this idea"), onclick: () => removeItem(it.id) }, "×") : null);
   }));
@@ -733,7 +767,7 @@ function renderAdmin() {
   if (ph === "inscriptions") {
     box.append(
       h("p", { class: "hint" }, n < 3
-        ? "You need at least 3 people. Invite the family with the Share button, then everyone signs up here. Sign yourself up too!"
+        ? "You need at least 3 people. Send the family the link to this page; everyone signs in with their email and joins here. Sign yourself up too!"
         : "Once the whole family has signed up, open the draw. After that, nobody else can sign up."),
       h("div", { class: "row" }, h("button", { class: "btn btn-red", type: "button", disabled: n < 3 ? "" : false, onclick: startDraw }, "Open the draw (" + n + " people)"))
     );
@@ -747,6 +781,29 @@ function renderAdmin() {
 }
 
 /* ---------- Actions ---------- */
+// Supabase returns errors instead of throwing them; this turns them back into exceptions.
+async function must(q) { const { data, error } = await q; if (error) throw error; return data; }
+
+async function sendLink() {
+  const email = $("#signinEmail").value.trim();
+  const err = $("#signinErr");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr(err, "That email doesn't look quite right.");
+  showErr(err, "");
+  const btn = $("#signinBtn"); btn.disabled = true; btn.textContent = "Sending…";
+  const { error } = await S.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  btn.disabled = false; btn.textContent = "Send me the link";
+  if (error) return showErr(err, error.status === 429
+    ? "Too many sign-in emails were sent just now. Wait a few minutes and try again."
+    : "Couldn't send the email. Try again in a moment.");
+  $("#signinHint").textContent = "📬 Check your inbox (and your spam folder) for the sign-in email, then tap the link inside. It opens this page, signed in.";
+  btn.textContent = "Send it again";
+}
+
+async function claimOrganizer() {
+  try { await must(S.sb.rpc("claim_organizer")); } catch (e) { status(OOPS); }
+  refresh();
+}
+
 async function saveProfile() {
   const prenom = $("#joinName").value.trim();
   const err = $("#joinErr");
@@ -756,12 +813,15 @@ async function saveProfile() {
   showErr(err, "");
   const btn = $("#joinBtn"); btn.disabled = true;
   try {
-    const ref = S.db.doc("members/" + S.uid);
-    if (me()) await ref.update({ prenom, buddy: S.buddy });
-    else await ref.set({ prenom, buddy: S.buddy, joinedAt: Date.now(), drewRound: 0 });
-    S.editing = false; render();
+    await must(me()
+      ? S.sb.from("members").update({ prenom, buddy: S.buddy }).eq("user_id", S.uid)
+      : S.sb.from("members").insert({ user_id: S.uid, prenom, buddy: S.buddy }));
+    S.editing = false;
+    await refresh();
   } catch (e) {
-    showErr(err, e.code === "invalid_argument" ? READ_ONLY : "Oops, that didn't work. Try again in a moment.");
+    showErr(err, e.code === "23505" ? "Someone already has that name. Add an initial, like \"" + prenom + " B.\""
+      : e.code === "42501" ? "The draw has already started, so sign-ups are closed."
+      : OOPS);
   } finally { btn.disabled = false; }
 }
 
@@ -769,62 +829,37 @@ let leaveArmed = false;
 async function leave() {
   if (!leaveArmed) { leaveArmed = true; $("#leaveBtn").textContent = "Confirm: leave the draw"; return; }
   leaveArmed = false;
-  try { await S.db.doc("members/" + S.uid).delete(); S.editing = false; render(); }
+  try { await must(S.sb.from("members").delete().eq("user_id", S.uid)); S.editing = false; await refresh(); }
   catch (e) { showErr($("#joinErr"), "Couldn't remove you right now."); }
 }
 
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-
+// The draw happens in the database (draw_name), so nobody's browser ever sees the other pairs.
 async function doDraw() {
   if (S.drawing) return;
   S.drawing = true; render();
-  const r = round();
-  const fail = msg => { S.drawing = false; render(); showErr($("#drawErr"), msg); };
   try {
-    const takenCol = S.db.collection("rounds/r" + r + "/taken");
-    const snap = await takenCol.get();
-    const taken = new Set(snap.docs.map(d => d.id));
-    const ids = Object.keys(S.members);
-    const othersToDraw = ids.filter(id => id !== S.uid && !drew(S.members[id]));
-    const free = ids.filter(id => !taken.has(id));
-    let cands = free.filter(id => id !== S.uid);
-    // Never leave the last person with only themselves to draw
-    if (othersToDraw.length === 1) {
-      const last = othersToDraw[0];
-      cands = cands.filter(c => { const rest = free.filter(x => x !== c); return !(rest.length === 1 && rest[0] === last); });
-    }
-    shuffle(cands);
-    for (const c of cands) {
-      const ref = takenCol.doc(c);
-      const lease = await ref.acquire({ holder: S.uid, ttlMs: 5000 });
-      if (!lease.acquired) continue;
-      const cur = await ref.get();
-      if (cur.exists) continue;
-      await ref.set({ at: Date.now() });
-      await S.db.doc("data/users/" + S.uid + "/pick").set({ round: r, to: c });
-      await S.db.doc("members/" + S.uid).update({ drewRound: r });
-      S.pick = { round: r, to: c };
-      await new Promise(res => setTimeout(res, 900));
-      S.drawing = false; S.revealed = true;
-      watchTheirList(); render();
-      return;
-    }
-    fail("There's nobody left for you to draw. Ask the organizer to restart the draw.");
+    const [to] = await Promise.all([must(S.sb.rpc("draw_name")), new Promise(res => setTimeout(res, 900))]);
+    S.pick = { round: round(), to };
+    S.revealed = true;
+    S.drawing = false;
+    await refresh();
   } catch (e) {
-    fail(e.code === "invalid_argument" ? READ_ONLY : "The draw didn't work. Try again in a moment.");
+    S.drawing = false; render();
+    const m = (e && e.message) || "";
+    showErr($("#drawErr"), /nobody_left/.test(m) ? "There's nobody left for you to draw. Ask the organizer to restart the draw."
+      : /draw_closed/.test(m) ? "The draw isn't open right now."
+      : "The draw didn't work. Try again in a moment.");
   }
 }
 
 /* ---------- Wish list + photos ---------- */
 let listQueue = Promise.resolve();
 function saveList(items) {
-  S.myList = items; renderMyNote();
-  listQueue = listQueue.then(() => S.db.doc("wishlists/" + S.uid).set({ items })).then(
-    () => showErr($("#listErr"), ""),
-    () => showErr($("#listErr"), "Your list wasn't saved. Try again in a moment."));
+  S.myList = items; S.listDirty = (S.listDirty || 0) + 1; renderMyNote();
+  listQueue = listQueue
+    .then(() => must(S.sb.from("wishlists").upsert({ user_id: S.uid, items })))
+    .then(() => showErr($("#listErr"), ""), () => showErr($("#listErr"), "Your list wasn't saved. Try again in a moment."))
+    .then(() => { S.listDirty--; });
 }
 
 // Shrink big phone photos before uploading (keeps the list quick to load)
@@ -851,6 +886,7 @@ function setPhoto(file) {
   $("#itemPhoto").value = "";
 }
 
+const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp" };
 async function addItem() {
   if (S.adding) return;
   const t = $("#itemText").value.trim(); let u = $("#itemLink").value.trim();
@@ -863,21 +899,20 @@ async function addItem() {
   let img = "";
   const btn = $("#addItem");
   if (S.photo) {
-    if (!S.assets) return showErr(err, "Photos aren't available for you here. Ask the organizer to invite you as an Editor.");
     S.adding = true; btn.disabled = true; btn.textContent = "Uploading…";
     try {
       const blob = await shrink(S.photo.file);
-      const res = await S.assets.upload(blob, blob.type ? undefined : { type: "image/jpeg" });
-      img = res.id;
+      const type = blob.type || "image/jpeg";
+      if (!EXT[type]) throw { message: "mime" };
+      const path = S.uid + "/" + crypto.randomUUID() + "." + EXT[type];
+      await must(S.sb.storage.from("photos").upload(path, blob, { contentType: type, cacheControl: "31536000" }));
+      img = path;
     } catch (e) {
-      const msg = {
-        too_large: "That photo is too big. Try a smaller one.",
-        unsupported_type: "That file type isn't supported. Use a JPG, PNG, GIF or WebP photo.",
-        quota_or_state: "There's no more room for photos. Remove some old ones first.",
-        rate_limited: "Too many uploads at once. Wait a few seconds and try again."
-      }[e && e.code] || "The photo didn't upload. Try again in a moment.";
+      const m = String((e && e.message) || "");
       S.adding = false; btn.disabled = false; btn.textContent = "+ Add";
-      return showErr(err, msg);
+      return showErr(err, /size|large/i.test(m) ? "That photo is too big. Try a smaller one."
+        : /mime|type/i.test(m) ? "That file type isn't supported. Use a JPG, PNG, GIF or WebP photo."
+        : "The photo didn't upload. Try again in a moment.");
     }
     S.adding = false; btn.disabled = false; btn.textContent = "+ Add";
   }
@@ -887,32 +922,32 @@ async function addItem() {
 function removeItem(id) {
   const it = S.myList.find(x => x.id === id);
   saveList(S.myList.filter(x => x.id !== id));
-  if (it && it.img && S.assets) S.assets.delete(it.img).catch(() => {});
+  if (it && it.img) S.sb.storage.from("photos").remove([it.img]).catch(() => {});
 }
 
 /* ---------- Organizer ---------- */
 async function saveEvent() {
-  const data = { ...cfg(), name: $("#evName").value.trim(), budget: $("#evBudget").value.trim(), date: $("#evDate").value.trim() };
-  if (!data.phase) data.phase = "inscriptions";
-  if (!data.round) data.round = 0;
+  const data = { name: $("#evName").value.trim(), budget: $("#evBudget").value.trim(), date: $("#evDate").value.trim() };
   try {
-    await S.db.doc("config/main").set(data);
+    await must(S.sb.from("config").update(data).eq("id", 1));
     ["evName", "evBudget", "evDate"].forEach(id => delete $("#" + id).dataset.dirty);
     $("#saveMsg").textContent = "Saved ✓"; setTimeout(() => $("#saveMsg").textContent = "", 2000);
+    showErr($("#adminErr"), "");
+    refresh();
   } catch (e) { showErr($("#adminErr"), "Couldn't save right now."); }
 }
 async function startDraw() {
-  try { await S.db.doc("config/main").set({ ...cfg(), phase: "pige", round: round() + 1 }); }
-  catch (e) { showErr($("#adminErr"), "Couldn't open the draw right now."); }
+  try { await must(S.sb.rpc("start_draw")); showErr($("#adminErr"), ""); refresh(); }
+  catch (e) { showErr($("#adminErr"), /need_three/.test(e.message || "") ? "You need at least 3 people to open the draw." : "Couldn't open the draw right now."); }
 }
 async function resetDraw() {
   if (!S.resetArmed) { S.resetArmed = true; renderAdmin(); return; }
   S.resetArmed = false;
-  try { await S.db.doc("config/main").set({ ...cfg(), phase: "inscriptions" }); S.revealed = false; }
+  try { await must(S.sb.rpc("reset_draw")); S.revealed = false; refresh(); }
   catch (e) { showErr($("#adminErr"), "Couldn't restart the draw right now."); }
 }
 async function removeMember(id) {
-  try { await S.db.doc("members/" + id).delete(); }
+  try { await must(S.sb.from("members").delete().eq("user_id", id)); refresh(); }
   catch (e) { showErr($("#adminErr"), "Couldn't remove that person right now."); }
 }
 
@@ -930,6 +965,11 @@ $("#saveEv").onclick = saveEvent;
 $("#viewBtn").onclick = () => { S.asFamily = !S.asFamily; if (!S.asFamily) setDemo(""); else render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
 $("#demoSel").onchange = e => setDemo(e.target.value);
 ["evName", "evBudget", "evDate"].forEach(id => $("#" + id).oninput = e => e.target.dataset.dirty = "1");
+
+$("#signinBtn").onclick = sendLink;
+$("#signinEmail").onkeydown = e => { if (e.key === "Enter") sendLink(); };
+$("#claimBtn").onclick = claimOrganizer;
+$("#signoutBtn").onclick = () => S.sb.auth.signOut();
 
 boot();
 </script>
