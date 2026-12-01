@@ -486,6 +486,10 @@ const OOPS = "Oops, that didn't work. Check your connection and try again in a m
 /* ---------- Start ---------- */
 async function boot() {
   if (!window.supabase) { status("The page couldn't load. Check your connection and reload."); return; }
+  // A used or expired email link comes back with an error in the address: explain it instead of failing silently
+  const back = new URLSearchParams(location.hash.slice(1));
+  const linkError = back.get("error_code") || back.get("error");
+  if (linkError) history.replaceState(null, "", location.pathname);
   S.sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true } });
   const { data } = await S.sb.auth.getSession();
   S.sb.auth.onAuthStateChange((ev, session) => {
@@ -493,7 +497,12 @@ async function boot() {
     if (ev === "SIGNED_OUT") location.reload();
   });
   if (data.session) start(data.session);
-  else { status(""); $("#signinCard").hidden = false; }
+  else {
+    status(""); $("#signinCard").hidden = false;
+    if (linkError) showErr($("#signinErr"), linkError === "otp_expired"
+      ? "That sign-in link has already been used or has expired. Each link works only once: ask for a new one below and use the newest email."
+      : "That sign-in link didn't work. Ask for a new one below and use the newest email.");
+  }
 }
 
 function start(session) {
