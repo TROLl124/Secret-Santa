@@ -1,0 +1,937 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Secret Santa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&family=Nunito:wght@500;700;800&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: cozy storybook. One column of "sticker" cards (cocoa outline + offset shadow) on warm cream scattered with doodles; each card wears a little drawing on its corner. Single deliberate warm theme. */
+:root {
+  --bg: #fdf0e1;
+  --card: #fffaf3;
+  --ink: #4a3226;
+  --muted: #8b6f5e;
+  --red: #e0525b;
+  --red-dk: #c43f48;
+  --green: #5f9e7a;
+  --gold: #f2c14e;
+  --pink: #f6b8b0;
+  --peach: #fde3d0;
+  --note: #fff3c4;
+  --display: "Grandstander", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --hand: "Patrick Hand", "Segoe Print", "Comic Sans MS", cursive;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' fill='none' stroke='%23efd9c2' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M30 20v20M20 30h20M23 23l14 14M37 23L23 37'/%3E%3Cpath d='M150 40l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z' stroke-linejoin='round'/%3E%3Ccircle cx='95' cy='100' r='3'/%3E%3Cpath d='M40 160c0-10 14-10 14 0v26' /%3E%3Cpath d='M160 150v16M152 158h16M154 152l12 12M166 152l-12 12'/%3E%3Ccircle cx='110' cy='180' r='2.5'/%3E%3Ccircle cx='185' cy='100' r='2'/%3E%3C/svg%3E");
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.garland { height: 46px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='46'%3E%3Cpath d='M0 6Q30 22 60 6Q90 22 120 6Q150 22 180 6Q210 22 240 6' fill='none' stroke='%234a3226' stroke-width='2.5'/%3E%3Cg stroke='%234a3226' stroke-width='2.2'%3E%3Crect x='26' y='12' width='8' height='6' rx='2' fill='%234a3226'/%3E%3Cellipse cx='30' cy='27' rx='6.5' ry='9.5' fill='%23e0525b'/%3E%3Crect x='86' y='12' width='8' height='6' rx='2' fill='%234a3226'/%3E%3Cellipse cx='90' cy='27' rx='6.5' ry='9.5' fill='%23f2c14e'/%3E%3Crect x='146' y='12' width='8' height='6' rx='2' fill='%234a3226'/%3E%3Cellipse cx='150' cy='27' rx='6.5' ry='9.5' fill='%235f9e7a'/%3E%3Crect x='206' y='12' width='8' height='6' rx='2' fill='%234a3226'/%3E%3Cellipse cx='210' cy='27' rx='6.5' ry='9.5' fill='%237cb7d9'/%3E%3C/g%3E%3Cg fill='%23fff' opacity='.7'%3E%3Cellipse cx='28' cy='24' rx='1.8' ry='3'/%3E%3Cellipse cx='88' cy='24' rx='1.8' ry='3'/%3E%3Cellipse cx='148' cy='24' rx='1.8' ry='3'/%3E%3Cellipse cx='208' cy='24' rx='1.8' ry='3'/%3E%3C/g%3E%3C/svg%3E") repeat-x center top; }
+.wrap { max-width: 600px; margin: 0 auto; padding-inline: 16px; padding-block: 8px 60px; display: flex; flex-direction: column; gap: 40px; }
+
+/* ---------- En-tête ---------- */
+header { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.scene { width: 100%; max-width: 520px; height: auto; display: block; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.5rem, 11vw, 3.6rem); line-height: 1; margin: 4px 0 0; color: var(--red); text-shadow: 0 3px 0 #fff, 3px 5px 0 rgba(74, 50, 38, .18); text-wrap: balance; }
+.ev { margin: 0; font-family: var(--hand); font-size: 1.5rem; color: var(--muted); overflow-wrap: anywhere; }
+.pills { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 2.5px solid var(--ink); border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: .95rem; box-shadow: 2px 3px 0 var(--ink); }
+.pill i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); background: var(--red); }
+.pill.g i { background: var(--green); }
+
+/* ---------- Cartes autocollants ---------- */
+.card { position: relative; background: var(--card); border: 2.5px solid var(--ink); border-radius: 26px; box-shadow: 5px 6px 0 var(--ink); padding: 30px 24px 26px; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 480px) { .card { padding: 30px 18px 22px; } }
+.doodle { position: absolute; top: -34px; right: 16px; width: 70px; height: 70px; transform: rotate(8deg); pointer-events: none; }
+.doodle.l { right: auto; left: 16px; transform: rotate(-8deg); }
+.card h2 { font-family: var(--display); font-weight: 800; font-size: 1.7rem; line-height: 1.1; margin: 0; padding-right: 70px; }
+.card.center h2 { padding-right: 0; text-align: center; }
+.hint { margin: 0; color: var(--muted); font-size: .98rem; }
+.center { text-align: center; }
+.status { text-align: center; }
+
+label { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: .92rem; color: var(--ink); min-width: 0; }
+input { font: inherit; font-weight: 700; font-size: 1.05rem; color: var(--ink); background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px 14px; width: 100%; min-width: 0; }
+input:focus { outline: none; box-shadow: 0 0 0 4px var(--pink); }
+input::placeholder { color: #c2ab99; font-weight: 500; }
+.grid3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .grid3 { grid-template-columns: 1fr 1fr; } .grid3 .full { grid-column: 1 / -1; } }
+
+/* ---------- Boutons ---------- */
+.btn { font-family: var(--display); font-weight: 800; font-size: 1.1rem; border: 2.5px solid var(--ink); border-radius: 999px; padding: 10px 24px; cursor: pointer; box-shadow: 3px 4px 0 var(--ink); transition: transform .1s, box-shadow .1s, background .15s; color: var(--ink); background: #fff; }
+.btn:active:not(:disabled) { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-red { background: var(--red); color: #fff; }
+.btn-red:hover:not(:disabled) { background: var(--red-dk); }
+.btn-green { background: var(--green); color: #fff; }
+.btn-gold { background: var(--gold); }
+.btn-sm { font-size: .95rem; padding: 7px 16px; }
+.btn-big { font-size: 1.3rem; padding: 13px 32px; }
+.link { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--red); text-decoration: underline wavy; text-underline-offset: 4px; cursor: pointer; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.row.c { justify-content: center; }
+.err { margin: 0; color: var(--red-dk); font-weight: 800; text-align: center; }
+:focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 3px; }
+
+/* ---------- Copains ---------- */
+.bud { display: block; width: 100%; height: 100%; }
+.buddies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.buddies button { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 2.5px solid var(--ink); border-radius: 18px; padding: 8px 4px 6px; cursor: pointer; font: inherit; font-weight: 800; font-size: .85rem; color: var(--ink); transition: transform .15s; }
+.buddies button span.pic { width: 58px; height: 58px; }
+.buddies button[aria-pressed="true"] { background: var(--peach); box-shadow: 3px 4px 0 var(--ink); transform: translateY(-3px) rotate(-2deg); }
+
+/* ---------- Coucou ---------- */
+.hello { display: flex; align-items: center; gap: 16px; background: var(--card); border: 2.5px solid var(--ink); border-radius: 26px; box-shadow: 5px 6px 0 var(--ink); padding: 16px 18px; }
+.hello .av { width: 84px; height: 84px; flex: none; border-radius: 50%; background: var(--peach); border: 2.5px solid var(--ink); padding: 8px; }
+.hello .who { flex: 1; min-width: 0; }
+.hello h2 { font-family: var(--display); font-weight: 800; font-size: 1.6rem; line-height: 1.1; margin: 0; overflow-wrap: anywhere; }
+.hello p { margin: 2px 0 4px; color: var(--muted); font-weight: 700; }
+.days { flex: none; width: 74px; height: 74px; border-radius: 50%; background: var(--red); color: #fff; border: 2.5px solid var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; transform: rotate(6deg); box-shadow: 2px 3px 0 var(--ink); }
+.days b { font-family: var(--display); font-size: 1.7rem; }
+.days small { font-weight: 800; font-size: .66rem; letter-spacing: .04em; }
+@media (max-width: 440px) { .hello .av { width: 64px; height: 64px; } .days { width: 60px; height: 60px; } .days b { font-size: 1.35rem; } }
+
+/* ---------- Cadeau ---------- */
+.giftbtn { width: 170px; height: 170px; margin: 0 auto; border: 0; background: none; padding: 0; cursor: pointer; display: block; }
+.giftbtn svg { width: 100%; height: 100%; overflow: visible; }
+.giftbtn.wig svg { animation: wiggle 2.6s infinite ease-in-out; transform-origin: 50% 90%; }
+.giftbtn.busy svg { animation: shake .35s infinite; transform-origin: 50% 90%; }
+@keyframes wiggle { 0%, 75%, 100% { transform: rotate(0); } 80% { transform: rotate(-6deg); } 87% { transform: rotate(6deg); } 94% { transform: rotate(-3deg); } }
+@keyframes shake { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+.zz { font-family: var(--display); font-weight: 800; fill: var(--muted); animation: float 2.4s infinite ease-in-out; }
+@keyframes float { 50% { transform: translateY(-5px); opacity: .5; } }
+.reveal { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.reveal .pop { width: 130px; height: 130px; border-radius: 50%; background: var(--peach); border: 2.5px solid var(--ink); padding: 14px; box-shadow: 4px 5px 0 var(--ink); animation: pop .7s cubic-bezier(.3, 1.6, .5, 1); }
+.reveal .name { font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 10vw, 3rem); line-height: 1.05; color: var(--red); margin: 6px 0 0; overflow-wrap: anywhere; animation: pop .7s .1s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+
+/* ---------- Note (liste) ---------- */
+.note { position: relative; background: var(--note) repeating-linear-gradient(transparent 0 33px, #f0dc9a 33px 35px); background-position: 0 50px; border: 2.5px solid var(--ink); border-radius: 6px 6px 18px 6px; padding: 22px 18px 16px; transform: rotate(-1deg); font-family: var(--hand); font-size: 1.35rem; line-height: 35px; }
+.note::before { content: ""; position: absolute; top: -12px; left: 50%; width: 90px; height: 24px; margin-left: -45px; background: rgba(246, 184, 176, .75); border: 2px solid rgba(74, 50, 38, .25); transform: rotate(-3deg); }
+.note p { margin: 0; }
+.note ul { list-style: none; margin: 0; padding: 0; }
+.note li { display: flex; align-items: center; gap: 10px; }
+.note li .hrt { color: var(--red); flex: none; font-family: var(--body); font-size: 1rem; }
+.note li .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.note li a { font-family: var(--body); font-weight: 800; font-size: .85rem; color: var(--red-dk); margin-left: 8px; white-space: nowrap; }
+.note .none { color: var(--muted); }
+.note .sig { text-align: right; }
+.x { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-family: var(--body); font-weight: 800; font-size: .95rem; line-height: 1; cursor: pointer; }
+.x:hover { background: var(--red); color: #fff; }
+.addform { display: grid; grid-template-columns: 1.5fr 1fr auto; gap: 10px; align-items: end; }
+@media (max-width: 520px) { .addform { grid-template-columns: 1fr; } }
+
+/* ---------- La famille ---------- */
+.gang { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 14px 10px; }
+.mem { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.mem .av { width: 72px; height: 72px; border-radius: 50%; background: var(--peach); border: 2.5px solid var(--ink); padding: 6px; }
+.mem.done .av { background: #dcefe3; }
+.mem .nm { font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.mem .st { font-size: .78rem; font-weight: 800; border-radius: 999px; padding: 1px 9px; background: #f3e6d8; color: var(--muted); }
+.mem.done .st { background: var(--green); color: #fff; }
+.mem .x { width: 24px; height: 24px; font-size: .8rem; }
+.meter { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.meter .bar { flex: 1; height: 16px; border: 2.5px solid var(--ink); border-radius: 999px; background: #fff; overflow: hidden; }
+.meter .bar span { display: block; height: 100%; background: repeating-linear-gradient(-45deg, var(--red) 0 8px, #fff 8px 16px); border-right: 2.5px solid var(--ink); transition: width .4s; }
+
+/* ---------- Organizer / family view switch ---------- */
+.viewbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; text-align: center; background: #fff; border: 2.5px dashed var(--ink); border-radius: 18px; padding: 10px 16px; font-weight: 800; color: var(--muted); margin-top: -16px; }
+.viewbar.on { background: var(--gold); border-style: solid; color: var(--ink); box-shadow: 3px 4px 0 var(--ink); }
+
+.demo-pick { flex-direction: row; align-items: center; gap: 8px; flex-basis: 100%; justify-content: center; flex-wrap: wrap; }
+.demo-pick select { font: inherit; font-weight: 800; color: var(--ink); background: #fff; border: 2.5px solid var(--ink); border-radius: 999px; padding: 6px 14px; max-width: 100%; cursor: pointer; }
+.demo-ribbon { margin: 0 auto; background: var(--gold); border: 2.5px dashed var(--ink); border-radius: 999px; padding: 4px 14px; font-weight: 800; font-size: .88rem; }
+
+/* ---------- Photos ---------- */
+.note li.has-img { align-items: flex-start; padding-block: 4px; }
+.note .ph { flex: none; width: 76px; height: 76px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; overflow: hidden; transform: rotate(-2deg); display: block; box-shadow: 2px 2px 0 rgba(74, 50, 38, .25); }
+.note .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.note .ph.broken { display: grid; place-items: center; font-size: 1.6rem; text-decoration: none; opacity: .6; }
+.note .ph-big { flex: none; width: 110px; height: 110px; }
+.photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.photo-pick { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.photo-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.photo-pick:focus-within .btn { outline: 3px solid var(--gold); outline-offset: 3px; }
+.thumb { position: relative; width: 64px; height: 64px; border-radius: 12px; border: 2.5px solid var(--ink); overflow: hidden; background: #fff; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; font-size: .75rem; }
+
+footer { text-align: center; color: var(--muted); font-weight: 700; font-size: .92rem; }
+
+@media (prefers-reduced-motion: reduce) { .giftbtn svg, .zz, .reveal .pop, .reveal .name { animation: none !important; } }
+</style>
+
+<div class="garland" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <svg class="scene" viewBox="0 0 600 210" role="img" aria-label="A little snowy house, a smiling Christmas tree and a snowman">
+      <g stroke="#4a3226" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <!-- neige qui tombe -->
+        <g fill="#fff" stroke-width="2"><circle cx="210" cy="30" r="4"/><circle cx="400" cy="22" r="3.5"/><circle cx="560" cy="40" r="4"/><circle cx="30" cy="60" r="3.5"/><circle cx="240" cy="90" r="3"/><circle cx="420" cy="80" r="3"/><circle cx="530" cy="110" r="3"/></g>
+        <!-- maison -->
+        <rect x="140" y="58" width="16" height="30" rx="3" fill="#b5533c"/>
+        <g fill="none" stroke-width="2.5" opacity=".6"><path d="M148 50q-6-6 0-12t0-12"/></g>
+        <rect x="54" y="100" width="112" height="80" rx="6" fill="#e8a27c"/>
+        <path d="M40 104 L110 46 L180 104 Z" fill="#c95a4a"/>
+        <path d="M58 90 L110 46 L162 90 Q152 98 142 90 Q130 100 118 91 Q106 100 96 91 Q84 99 74 91 Q66 97 58 90 Z" fill="#fff"/>
+        <rect x="72" y="118" width="36" height="32" rx="5" fill="#ffd77a"/>
+        <path d="M90 118v32M72 134h36" stroke-width="2.5"/>
+        <rect x="122" y="128" width="30" height="52" rx="15" fill="#9c4a3a"/>
+        <circle cx="145" cy="156" r="2.5" fill="#f2c14e"/>
+        <circle cx="137" cy="140" r="7" fill="#5f9e7a" stroke-width="2.5"/>
+        <!-- colline -->
+        <path d="M0 178 Q120 160 230 174 Q330 186 420 170 Q520 156 600 172 V210 H0 Z" fill="#fff" stroke="none"/>
+        <path d="M0 178 Q120 160 230 174 Q330 186 420 170 Q520 156 600 172" fill="none"/>
+        <!-- sapin -->
+        <rect x="290" y="160" width="20" height="22" rx="3" fill="#9c6b4a"/>
+        <path d="M300 92 L366 166 Q300 176 234 166 Z" fill="#5f9e7a"/>
+        <path d="M300 66 L350 124 Q300 132 250 124 Z" fill="#6fb08a"/>
+        <path d="M300 40 L334 84 Q300 90 266 84 Z" fill="#7cbe95"/>
+        <path d="M300 18 l6 12 13 2 -10 9 3 13 -12-7 -12 7 3-13 -10-9 13-2 z" fill="#f2c14e"/>
+        <circle cx="276" cy="112" r="6" fill="#e0525b" stroke-width="2.5"/>
+        <circle cx="326" cy="106" r="6" fill="#7cb7d9" stroke-width="2.5"/>
+        <circle cx="258" cy="156" r="6" fill="#f2c14e" stroke-width="2.5"/>
+        <circle cx="344" cy="152" r="6" fill="#e0525b" stroke-width="2.5"/>
+        <circle cx="300" cy="72" r="5" fill="#e0525b" stroke-width="2.5"/>
+        <circle cx="289" cy="136" r="3" fill="#4a3226" stroke="none"/>
+        <circle cx="311" cy="136" r="3" fill="#4a3226" stroke="none"/>
+        <ellipse cx="281" cy="143" rx="5" ry="3" fill="#f6b8b0" stroke="none"/>
+        <ellipse cx="319" cy="143" rx="5" ry="3" fill="#f6b8b0" stroke="none"/>
+        <path d="M295 142 q5 5 10 0" fill="none" stroke-width="2.5"/>
+        <!-- cadeaux -->
+        <rect x="222" y="160" width="34" height="28" rx="4" fill="#e0525b"/>
+        <path d="M239 160v28" stroke="#f2c14e" stroke-width="6"/>
+        <path d="M239 160q-10-12-14-2q4 4 14 2q10-12 14-2q-4 4-14 2" fill="#f2c14e" stroke-width="2.5"/>
+        <rect x="350" y="166" width="30" height="22" rx="4" fill="#7cb7d9"/>
+        <path d="M365 166v22" stroke="#fff" stroke-width="5"/>
+        <!-- bonhomme de neige -->
+        <path d="M444 130 L420 112 M496 130 L520 110 M516 114l8-2M424 116l-8-3" fill="none" stroke="#9c6b4a" stroke-width="3.5"/>
+        <circle cx="470" cy="160" r="30" fill="#fff"/>
+        <circle cx="470" cy="108" r="24" fill="#fff"/>
+        <path d="M448 126 Q470 136 492 126 L492 134 Q470 144 448 134 Z" fill="#e0525b"/>
+        <path d="M484 132 l4 22 -10 0 z" fill="#e0525b"/>
+        <rect x="448" y="80" width="44" height="7" rx="3" fill="#4a3226"/>
+        <rect x="455" y="58" width="30" height="26" rx="4" fill="#4a3226"/>
+        <rect x="455" y="72" width="30" height="6" fill="#e0525b" stroke="none"/>
+        <circle cx="462" cy="104" r="3" fill="#4a3226" stroke="none"/>
+        <circle cx="478" cy="104" r="3" fill="#4a3226" stroke="none"/>
+        <ellipse cx="455" cy="113" rx="4.5" ry="2.8" fill="#f6b8b0" stroke="none"/>
+        <ellipse cx="485" cy="113" rx="4.5" ry="2.8" fill="#f6b8b0" stroke="none"/>
+        <path d="M470 108 l14 3 -14 3 z" fill="#f29a4a" stroke-width="2"/>
+        <circle cx="470" cy="152" r="3" fill="#4a3226" stroke="none"/>
+        <circle cx="470" cy="166" r="3" fill="#4a3226" stroke="none"/>
+      </g>
+    </svg>
+    <h1>Secret Santa</h1>
+    <p class="ev" id="evNameOut"></p>
+    <div class="pills" id="evPills"></div>
+  </header>
+
+  <div class="viewbar" id="viewBar" hidden>
+    <span id="viewTxt"></span>
+    <button class="btn btn-sm" id="viewBtn" type="button"></button>
+    <label class="demo-pick" id="demoWrap" for="demoSel" hidden>Pretend I drew
+      <select id="demoSel"></select>
+    </label>
+  </div>
+
+  <section class="card status" id="statusCard">
+    <p class="hint" id="statusMsg">Turning on the lights…</p>
+  </section>
+
+  <div class="hello" id="hello" hidden>
+    <div class="av" id="helloAv"></div>
+    <div class="who">
+      <h2 id="helloName"></h2>
+      <p id="helloSub"></p>
+      <button class="link" id="editProfile" type="button">Change my character</button>
+    </div>
+    <div class="days" id="days" aria-hidden="true"><b id="daysN"></b><small>SLEEPS</small></div>
+  </div>
+
+  <!-- Join / profile -->
+  <section class="card" id="joinCard" hidden>
+    <span class="doodle" data-d="star"></span>
+    <h2 id="joinTitle">Join the Secret Santa!</h2>
+    <p class="hint" id="joinHint">Type your first name and pick your little character. That's how the family will see you.</p>
+    <label for="joinName">Your first name
+      <input id="joinName" maxlength="30" placeholder="Camille" autocomplete="given-name">
+    </label>
+    <div class="buddies" id="buddyGrid" role="group" aria-label="Your character"></div>
+    <div class="row c">
+      <button class="btn btn-red" id="joinBtn" type="button">I'm in!</button>
+      <button class="btn btn-sm" id="cancelEdit" type="button" hidden>Cancel</button>
+      <button class="btn btn-sm" id="leaveBtn" type="button" hidden>Leave the draw</button>
+    </div>
+    <p class="err" id="joinErr" hidden></p>
+  </section>
+
+  <!-- My pick -->
+  <section class="card center" id="pickCard" hidden>
+    <span class="doodle l" data-d="cane"></span>
+    <h2>My Secret Santa</h2>
+    <div id="pickBody" style="display:flex;flex-direction:column;gap:14px"></div>
+  </section>
+
+  <!-- My wish list -->
+  <section class="card" id="listCard" hidden>
+    <span class="doodle" data-d="mug"></span>
+    <h2>My wish list</h2>
+    <p class="hint">Only the person who drew your name will read it. Add or remove ideas whenever you like.</p>
+    <div id="myNote"></div>
+    <div class="addform">
+      <label for="itemText">An idea
+        <input id="itemText" maxlength="120" placeholder="cozy flannel pajamas">
+      </label>
+      <label for="itemLink">A link (optional)
+        <input id="itemLink" maxlength="400" placeholder="www…" inputmode="url">
+      </label>
+      <button class="btn btn-green btn-sm" id="addItem" type="button">+ Add</button>
+    </div>
+    <div class="photo-row" id="photoRow" hidden>
+      <label class="photo-pick" for="itemPhoto">
+        <input id="itemPhoto" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <span class="btn btn-sm" aria-hidden="true">📷 Add a photo</span>
+      </label>
+      <div class="thumb" id="thumb" hidden><img id="thumbImg" alt="Chosen photo"><button class="x" id="thumbClear" type="button" aria-label="Remove photo">×</button></div>
+      <span class="hint" id="photoHint">Optional: a picture of the gift you want.</span>
+    </div>
+    <p class="err" id="listErr" hidden></p>
+  </section>
+
+  <!-- The family -->
+  <section class="card" id="gangCard" hidden>
+    <span class="doodle" data-d="mitts"></span>
+    <h2>The family</h2>
+    <div class="meter" id="meter" hidden><span id="meterTxt"></span><div class="bar"><span></span></div></div>
+    <div class="gang" id="gang"></div>
+  </section>
+
+  <!-- Organizer -->
+  <section class="card" id="adminCard" hidden>
+    <span class="doodle" data-d="cookie"></span>
+    <h2>Organizer's corner</h2>
+    <p class="hint">Only you can see this section.</p>
+    <div class="grid3">
+      <label class="full" for="evName">Name of the exchange
+        <input id="evName" maxlength="60" placeholder="Christmas at Grandma's">
+      </label>
+      <label for="evBudget">Budget
+        <input id="evBudget" maxlength="20" placeholder="$30">
+      </label>
+      <label for="evDate">Date
+        <input id="evDate" maxlength="30" placeholder="December 24">
+      </label>
+    </div>
+    <div class="row"><button class="btn btn-gold btn-sm" id="saveEv" type="button">Save</button><span class="hint" id="saveMsg"></span></div>
+    <div id="adminActions" style="display:flex;flex-direction:column;gap:12px"></div>
+    <p class="err" id="adminErr" hidden></p>
+  </section>
+
+  <footer>Nobody knows who drew whom, not even the organizer.</footer>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (k === "class") el.className = v;
+    else if (k === "html") el.innerHTML = v;
+    else if (k.startsWith("on")) el[k] = v;
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
+  return el;
+}
+
+/* ---------- Little drawings (hand-made SVG) ---------- */
+const K = "#4a3226";
+const svg = (vb, body) => `<svg class="bud" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><g stroke="${K}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+function face(cx, cy, gap = 8, closed = false) {
+  const eyes = closed
+    ? `<path d="M${cx - gap - 2.5} ${cy} q2.5 2.5 5 0M${cx + gap - 2.5} ${cy} q2.5 2.5 5 0" fill="none" stroke-width="2"/>`
+    : `<circle cx="${cx - gap}" cy="${cy}" r="2.4" fill="${K}" stroke="none"/><circle cx="${cx + gap}" cy="${cy}" r="2.4" fill="${K}" stroke="none"/>`;
+  return eyes +
+    `<ellipse cx="${cx - gap - 3.5}" cy="${cy + 5}" rx="3.4" ry="2.1" fill="#f6b8b0" stroke="none"/><ellipse cx="${cx + gap + 3.5}" cy="${cy + 5}" rx="3.4" ry="2.1" fill="#f6b8b0" stroke="none"/>` +
+    `<path d="M${cx - 2.5} ${cy + 4} q2.5 2.6 5 0" fill="none" stroke-width="2"/>`;
+}
+const BUDDIES = {
+  biscuit: { label: "Gingerbread", draw: () => svg("0 0 64 64",
+    `<ellipse cx="13" cy="37" rx="8" ry="5" fill="#c98a55"/><ellipse cx="51" cy="37" rx="8" ry="5" fill="#c98a55"/>
+     <ellipse cx="24" cy="56" rx="6" ry="5" fill="#c98a55"/><ellipse cx="40" cy="56" rx="6" ry="5" fill="#c98a55"/>
+     <rect x="18" y="28" width="28" height="27" rx="12" fill="#c98a55"/><circle cx="32" cy="19" r="13" fill="#c98a55"/>
+     <path d="M9 35l2 3 2-3 2 3M49 35l2 3 2-3 2 3" fill="none" stroke="#fff" stroke-width="1.8"/>
+     <circle cx="32" cy="37" r="2.2" fill="#e0525b" stroke="none"/><circle cx="32" cy="45" r="2.2" fill="#5f9e7a" stroke="none"/>` + face(32, 18, 6)) },
+  neige: { label: "Snowman", draw: () => svg("0 0 64 64",
+    `<circle cx="32" cy="47" r="15" fill="#fff"/><circle cx="32" cy="25" r="13" fill="#fff"/>
+     <path d="M19 34q13 6 26 0v5q-13 6-26 0z" fill="#e0525b"/><path d="M40 37l3 11-6 0z" fill="#e0525b"/>
+     <rect x="21" y="10" width="22" height="4" rx="2" fill="${K}"/><rect x="25" y="1" width="14" height="11" rx="2" fill="${K}"/>
+     <path d="M32 26l8 1.6-8 1.6z" fill="#f29a4a" stroke-width="1.6"/>` + face(32, 22, 6)) },
+  renne: { label: "Reindeer", draw: () => svg("0 0 64 64",
+    `<path d="M22 20Q16 8 9 6M17 13q-6-1-9 3M42 20q6-12 13-14M47 13q6-1 9 3" fill="none" stroke="#9c6b4a" stroke-width="3.5"/>
+     <ellipse cx="13" cy="28" rx="7" ry="4" fill="#b07a4f" transform="rotate(-25 13 28)"/><ellipse cx="51" cy="28" rx="7" ry="4" fill="#b07a4f" transform="rotate(25 51 28)"/>
+     <ellipse cx="32" cy="36" rx="17" ry="18" fill="#b07a4f"/><ellipse cx="32" cy="46" rx="10" ry="7.5" fill="#ecc8a2"/>
+     <circle cx="32" cy="42" r="4.5" fill="#e0525b"/>` + face(32, 32, 7)) },
+  pingouin: { label: "Penguin", draw: () => svg("0 0 64 64",
+    `<ellipse cx="24" cy="59" rx="6" ry="3" fill="#f29a4a"/><ellipse cx="40" cy="59" rx="6" ry="3" fill="#f29a4a"/>
+     <ellipse cx="32" cy="38" rx="18" ry="21" fill="#3d4a6b"/><ellipse cx="32" cy="42" rx="12" ry="15" fill="#fff"/>
+     <ellipse cx="32" cy="29" rx="12" ry="9" fill="#fff" stroke="none"/>
+     <path d="M15 22q17-22 34 0z" fill="#e0525b"/><rect x="14" y="19" width="36" height="6" rx="3" fill="#fff"/><circle cx="32" cy="6" r="4.5" fill="#fff"/>
+     <path d="M29 33l3 4 3-4z" fill="#f29a4a" stroke-width="1.6"/>` + face(32, 30, 6)) },
+  ourson: { label: "Teddy", draw: () => svg("0 0 64 64",
+    `<circle cx="15" cy="17" r="8" fill="#9c6b4a"/><circle cx="49" cy="17" r="8" fill="#9c6b4a"/><circle cx="15" cy="17" r="3.5" fill="#e3b892" stroke="none"/><circle cx="49" cy="17" r="3.5" fill="#e3b892" stroke="none"/>
+     <circle cx="32" cy="35" r="21" fill="#9c6b4a"/><ellipse cx="32" cy="44" rx="10" ry="8" fill="#e3c0a0"/>
+     <ellipse cx="32" cy="40.5" rx="3.5" ry="2.5" fill="${K}"/>
+     <path d="M12 52q20 8 40 0v6q-20 8-40 0z" fill="#5f9e7a"/>` + face(32, 31, 9)) },
+  sapin: { label: "Little tree", draw: () => svg("0 0 64 64",
+    `<rect x="27" y="54" width="10" height="8" rx="2" fill="#9c6b4a"/>
+     <path d="M32 6L56 54Q32 59 8 54z" fill="#5f9e7a"/>
+     <path d="M32 2l2.6 5 5.4.8-4 3.8 1 5.4-5-2.6-5 2.6 1-5.4-4-3.8 5.4-.8z" fill="#f2c14e" stroke-width="2"/>
+     <circle cx="20" cy="47" r="3" fill="#e0525b" stroke-width="2"/><circle cx="44" cy="46" r="3" fill="#f2c14e" stroke-width="2"/><circle cx="38" cy="22" r="2.6" fill="#7cb7d9" stroke-width="2"/>` + face(32, 35, 6)) },
+};
+const BKEYS = Object.keys(BUDDIES);
+function buddyOf(m, id) {
+  if (m && BUDDIES[m.buddy]) return m.buddy;
+  let s = 0; for (const ch of (id || "")) s = (s + ch.charCodeAt(0)) % 997;
+  return BKEYS[s % BKEYS.length];
+}
+const buddy = key => (BUDDIES[key] || BUDDIES.biscuit).draw();
+
+function giftSVG({ closed = false, sleeping = false, open = false } = {}) {
+  const lid = open ? `transform="translate(14 -34) rotate(18 60 40)"` : "";
+  return svg("0 0 120 120",
+    `<ellipse cx="60" cy="114" rx="44" ry="5" fill="#4a3226" opacity=".12" stroke="none"/>
+     <rect x="18" y="52" width="84" height="58" rx="10" fill="#e0525b"/>
+     <rect x="55" y="52" width="10" height="58" fill="#f2c14e"/>
+     <g ${lid}>
+       <rect x="12" y="38" width="96" height="20" rx="8" fill="#ec7a80"/>
+       <rect x="54" y="38" width="12" height="20" fill="#f2c14e"/>
+       <path d="M60 38q-24-22-28-4q6 8 28 4zM60 38q24-22 28-4q-6 8-28 4z" fill="#f2c14e"/>
+       <circle cx="60" cy="36" r="5.5" fill="#f2c14e"/>
+     </g>` +
+    face(60, 82, 18, sleeping || closed) +
+    (sleeping ? `<text class="zz" x="94" y="30" font-size="16" stroke="none">z</text><text class="zz" x="104" y="16" font-size="12" stroke="none" style="animation-delay:.6s">z</text>` : ""));
+}
+
+const DOODLES = {
+  star: svg("0 0 64 64", `<path d="M32 4l8 17 18 2.5-13 12.5 3.2 18L32 45l-16.2 9 3.2-18L6 23.5 24 21z" fill="#f2c14e"/>` + face(32, 31, 6)),
+  cane: svg("0 0 64 64", `<path d="M40 60V22Q40 8 28 8Q16 8 16 20" fill="none" stroke="${K}" stroke-width="13"/><path d="M40 60V22Q40 8 28 8Q16 8 16 20" fill="none" stroke="#fff" stroke-width="8"/><path d="M40 60V22Q40 8 28 8Q16 8 16 20" fill="none" stroke="#e0525b" stroke-width="8" stroke-dasharray="6 6" stroke-linecap="butt"/><path d="M33 10l3-6 3 6-3 6z" fill="#5f9e7a" stroke-width="1.8"/>`),
+  mug: svg("0 0 64 64", `<path d="M22 14q-4-5 0-10M32 14q-4-5 0-10" fill="none" stroke-width="2.2" opacity=".7"/><path d="M48 30a8 8 0 0 1 0 16h-3" fill="none" stroke-width="4"/><rect x="12" y="22" width="36" height="36" rx="8" fill="#e0525b"/><ellipse cx="30" cy="23" rx="17" ry="4" fill="#8a5530"/><rect x="18" y="16" width="8" height="8" rx="2" fill="#fff" stroke-width="2"/><rect x="29" y="15" width="8" height="8" rx="2" fill="#fff" stroke-width="2" transform="rotate(14 33 19)"/><path d="M12 44h36" stroke="#fff" stroke-width="3" opacity=".8"/>` + face(30, 34, 6)),
+  mitts: svg("0 0 64 64", `<g transform="rotate(-12 20 34)"><ellipse cx="9" cy="30" rx="5" ry="8" fill="#5f9e7a"/><path d="M8 54V24Q8 10 20 10Q32 10 32 24V54Z" fill="#5f9e7a"/><rect x="6" y="48" width="28" height="10" rx="4" fill="#fff"/><path d="M14 26l3 3 3-3 3 3 3-3" fill="none" stroke="#fff" stroke-width="2"/></g><g transform="rotate(12 44 34)"><ellipse cx="55" cy="30" rx="5" ry="8" fill="#e0525b"/><path d="M32 54V24Q32 10 44 10Q56 10 56 24V54Z" fill="#e0525b"/><rect x="30" y="48" width="28" height="10" rx="4" fill="#fff"/><path d="M38 26l3 3 3-3 3 3 3-3" fill="none" stroke="#fff" stroke-width="2"/></g>`),
+  cookie: svg("0 0 64 64", `<circle cx="32" cy="32" r="26" fill="#d9a066"/><circle cx="32" cy="32" r="20" fill="#e9b87d" stroke="none"/><circle cx="20" cy="22" r="3" fill="${K}" stroke="none"/><circle cx="46" cy="24" r="3" fill="${K}" stroke="none"/><circle cx="44" cy="44" r="3" fill="${K}" stroke="none"/><circle cx="20" cy="44" r="2.5" fill="${K}" stroke="none"/>` + face(32, 32, 6)),
+};
+document.querySelectorAll("[data-d]").forEach(el => el.innerHTML = DOODLES[el.dataset.d]);
+
+/* ---------- State ---------- */
+const S = {
+  db: null, user: null, assets: null, uid: null, isOwner: false,
+  config: null, configLoaded: false,
+  members: {}, membersLoaded: false,
+  pick: null, myList: [], theirList: [], theirFor: null,
+  revealed: false, drawing: false, editing: false, buddy: "biscuit",
+  resetArmed: false, photo: null, adding: false
+};
+const cfg = () => S.config || {};
+const phase = () => cfg().phase || "inscriptions";
+const round = () => cfg().round || 0;
+const me = () => S.members[S.uid];
+const boss = () => S.isOwner && !S.asFamily;
+const drew = m => !!m && phase() === "pige" && m.drewRound === round();
+
+function status(msg) { $("#statusCard").hidden = !msg; $("#statusMsg").textContent = msg || ""; }
+function showErr(el, msg) { if (!el) return; el.textContent = msg || ""; el.hidden = !msg; }
+const NO_ACCESS = "Sign in to claude.ai with the email address your invitation was sent to, so you can join the Secret Santa.";
+const READ_ONLY = "You only have view access. Ask the organizer to invite you as an Editor.";
+
+/* ---------- Start ---------- */
+async function boot() {
+  if (!window.claude || !window.claude.use) { status("Open this page on claude.ai to join the Secret Santa."); return; }
+  const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+  S.db = db; S.user = user;
+  if (!db || !user) { status(NO_ACCESS); return; }
+  const meInfo = await user.me();
+  S.uid = meInfo.id; S.isOwner = meInfo.isOwner;
+  if (!S.uid) { status(NO_ACCESS); return; }
+  if (meInfo.name) $("#joinName").value = meInfo.name.split(" ")[0];
+  claude.use("assets").then(a => { S.assets = a; $("#photoRow").hidden = !a; });
+
+  const slow = setTimeout(() => { if (!S.configLoaded || !S.membersLoaded) status("The Secret Santa is taking a while to answer. Check your connection; the page will update on its own."); }, 10000);
+  const fail = e => { clearTimeout(slow); status(e.code === "revoked" ? "You no longer have access to this Secret Santa." : "Can't reach the Secret Santa right now. Reload the page in a moment."); };
+
+  db.doc("config/main").onSnapshot(s => {
+    S.config = s.exists ? s.data() : null;
+    if (!s.metadata.fromCache) S.configLoaded = true;
+    S.resetArmed = false;
+    if (S.configLoaded && S.membersLoaded) clearTimeout(slow);
+    fillEvInputs(); render();
+  }, fail);
+  db.collection("members").onSnapshot(s => {
+    S.members = {};
+    s.docs.forEach(d => S.members[d.id] = d.data());
+    if (!s.metadata.fromCache) S.membersLoaded = true;
+    if (S.configLoaded && S.membersLoaded) clearTimeout(slow);
+    render();
+  }, fail);
+  db.doc("data/users/" + S.uid + "/pick").onSnapshot(s => {
+    S.pick = s.exists ? s.data() : null;
+    watchTheirList(); render();
+  }, () => {});
+  db.doc("wishlists/" + S.uid).onSnapshot(s => {
+    S.myList = s.exists && Array.isArray(s.data().items) ? s.data().items : [];
+    renderMyNote();
+  }, () => {});
+}
+
+let unTheir = null;
+function watchTheirList() {
+  const to = S.pick && S.pick.round === round() ? S.pick.to : null;
+  if (to === S.theirFor) return;
+  if (unTheir) { unTheir(); unTheir = null; }
+  S.theirFor = to; S.theirList = [];
+  if (!to) return;
+  unTheir = S.db.doc("wishlists/" + to).onSnapshot(s => {
+    S.theirList = s.exists && Array.isArray(s.data().items) ? s.data().items : [];
+    render();
+  }, () => {});
+}
+
+/* ---------- Render ---------- */
+function daysToXmas() {
+  const now = new Date(); let x = new Date(now.getFullYear(), 11, 25);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (today > x) x = new Date(now.getFullYear() + 1, 11, 25);
+  return Math.round((x - today) / 864e5);
+}
+
+function render() {
+  if (!S.configLoaded && !S.membersLoaded) return;
+  watchTheirList();
+  const c = cfg(), m = me(), ph = phase();
+
+  $("#evNameOut").textContent = c.name || "";
+  const pl = $("#evPills"); pl.innerHTML = "";
+  if (c.budget) pl.append(h("span", { class: "pill" }, h("i"), "Budget: " + c.budget));
+  if (c.date) pl.append(h("span", { class: "pill g" }, h("i"), "Exchange: " + c.date));
+
+  if (!m && ph !== "inscriptions") status("The draw has already started, so sign-ups are closed. Ask the organizer to add you.");
+  else status("");
+  const showJoin = (!m && ph === "inscriptions") || (m && S.editing);
+  $("#joinCard").hidden = !showJoin;
+  if (showJoin) renderJoin();
+
+  $("#hello").hidden = !m || S.editing;
+  if (m) {
+    $("#helloAv").innerHTML = buddy(buddyOf(m, S.uid));
+    $("#helloName").textContent = "Hi " + (m.prenom || "there") + "!";
+    const d = daysToXmas();
+    $("#helloSub").textContent = d === 0 ? "It's Christmas today!" : d === 1 ? "Just one more sleep until Christmas!" : d + " more sleeps until Christmas";
+    $("#daysN").textContent = d;
+  }
+
+  const demo = S.asFamily && S.demoTo;
+  $("#pickCard").hidden = !m && !demo;
+  $("#listCard").hidden = !m;
+  if (m || demo) renderPick();
+  renderGang();
+  $("#viewBar").hidden = !S.isOwner;
+  if (S.isOwner) {
+    $("#viewBar").classList.toggle("on", !!S.asFamily);
+    $("#viewTxt").textContent = S.asFamily ? "You're seeing the page exactly like the family does." : "You're seeing the organizer view.";
+    $("#viewBtn").textContent = S.asFamily ? "Back to organizer view" : "👀 See it like the family";
+    $("#demoWrap").hidden = !S.asFamily;
+    if (S.asFamily) fillDemoSelect();
+  }
+  $("#adminCard").hidden = !boss();
+  if (boss()) renderAdmin();
+}
+
+function renderJoin() {
+  const m = me();
+  $("#joinTitle").textContent = m ? "My character" : "Join the Secret Santa!";
+  $("#joinBtn").textContent = m ? "Save" : "I'm in!";
+  $("#cancelEdit").hidden = !m;
+  $("#leaveBtn").hidden = !m || phase() !== "inscriptions";
+  const g = $("#buddyGrid"); g.innerHTML = "";
+  BKEYS.forEach(k => g.append(h("button", {
+    type: "button", "aria-pressed": S.buddy === k ? "true" : "false",
+    onclick: () => { S.buddy = k; renderJoin(); }
+  }, h("span", { class: "pic", html: buddy(k) }), BUDDIES[k].label)));
+}
+
+function giftButton(label, opts, onclick, cls) {
+  return h("button", { class: "giftbtn " + (cls || ""), type: "button", "aria-label": label, onclick, html: giftSVG(opts) });
+}
+
+/* ---------- Pretend draw (organizer preview, nothing saved) ---------- */
+const SAMPLE = { prenom: "Noelle", buddy: "pingouin" };
+const SAMPLE_LIST = [
+  { id: "s1", t: "Cozy flannel pajamas (example)", u: "" },
+  { id: "s2", t: "Dark chocolate with sea salt (example)", u: "" },
+  { id: "s3", t: "A big mug for hot cocoa (example)", u: "" }
+];
+let demoKey = "", unDemo = null;
+function fillDemoSelect() {
+  const ids = Object.keys(S.members).filter(id => id !== S.uid);
+  const key = ids.map(id => id + ":" + S.members[id].prenom).join("|");
+  if (key === demoKey) return;
+  demoKey = key;
+  const sel = $("#demoSel");
+  sel.replaceChildren(
+    h("option", { value: "" }, "Nobody (my real view)"),
+    ...ids.map(id => h("option", { value: id }, S.members[id].prenom)),
+    h("option", { value: "sample" }, "Noelle (made-up example)")
+  );
+  if (S.demoTo && S.demoTo !== "sample" && !S.members[S.demoTo]) setDemo("");
+  sel.value = S.demoTo || "";
+}
+function setDemo(id) {
+  S.demoTo = id; S.demoStage = "draw"; S.demoList = [];
+  if (unDemo) { unDemo(); unDemo = null; }
+  if (id && id !== "sample") unDemo = S.db.doc("wishlists/" + id).onSnapshot(s => {
+    S.demoList = s.exists && Array.isArray(s.data().items) ? s.data().items : [];
+    render();
+  }, () => {});
+  render();
+  if (id) $("#pickCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function renderDemo(box) {
+  const sample = S.demoTo === "sample";
+  const them = sample ? SAMPLE : S.members[S.demoTo];
+  const nm = them ? them.prenom : "Someone";
+  const ribbon = h("p", { class: "demo-ribbon" }, "Preview only: nothing is saved and your real draw isn't used.");
+  if (S.demoStage !== "open") {
+    const go = () => {
+      if (S.demoStage !== "draw") return;
+      S.demoStage = "shaking"; render();
+      setTimeout(() => { S.demoStage = "open"; render(); }, 900);
+    };
+    const shaking = S.demoStage === "shaking";
+    box.append(ribbon,
+      h("p", { class: "hint" }, "Your present is waiting! Tap it to draw a name at random. Nobody else will know who you got."),
+      giftButton("Draw a name (preview)", {}, go, shaking ? "busy" : "wig"),
+      h("div", { class: "row c" }, h("button", { class: "btn btn-red btn-big", type: "button", onclick: go, disabled: shaking ? "" : false }, shaking ? "Shaking the Santa hat…" : "Draw!")));
+    return;
+  }
+  box.append(ribbon,
+    h("div", { class: "reveal" },
+      h("p", { class: "hint" }, "This year, you're spoiling…"),
+      h("div", { class: "pop", html: buddy(sample ? SAMPLE.buddy : buddyOf(them, S.demoTo)) }),
+      h("p", { class: "name" }, nm),
+      h("p", { class: "hint" }, "🤫 It's our little secret!")),
+    note(sample ? SAMPLE_LIST : S.demoList, false, nm),
+    h("div", { class: "row c" }, h("button", { class: "btn btn-sm", type: "button", onclick: () => { S.demoStage = "draw"; render(); } }, "Play it again")));
+}
+
+function renderPick() {
+  const box = $("#pickBody"); box.innerHTML = "";
+  if (S.asFamily && S.demoTo) return renderDemo(box);
+  const m = me(), ph = phase();
+  if (ph !== "pige") {
+    const g = giftButton("The draw isn't open yet", { sleeping: true }, () => {}, "");
+    g.style.cursor = "default";
+    box.append(g, h("p", { class: "hint" }, "Shh, the present is napping. The draw isn't open yet: we're waiting for the whole family to sign up. After that, you can draw whenever you like."));
+    return;
+  }
+  if (!drew(m)) {
+    box.append(
+      h("p", { class: "hint" }, "Your present is waiting! Tap it to draw a name at random. Nobody else will know who you got."),
+      giftButton("Draw a name", {}, doDraw, S.drawing ? "busy" : "wig"),
+      h("div", { class: "row c" }, h("button", { class: "btn btn-red btn-big", type: "button", onclick: doDraw, disabled: S.drawing ? "" : false }, S.drawing ? "Shaking the Santa hat…" : "Draw!")),
+      h("p", { class: "err", id: "drawErr", hidden: "" })
+    );
+    return;
+  }
+  const pick = S.pick && S.pick.round === round() ? S.pick : null;
+  if (!pick) { box.append(h("p", { class: "hint" }, "Finding your pick…")); return; }
+  const them = S.members[pick.to];
+  if (!S.revealed) {
+    box.append(
+      giftButton("See who I got", { closed: true }, () => { S.revealed = true; render(); }, "wig"),
+      h("p", { class: "hint" }, "Your pick is sleeping in the box. Open it when nobody's peeking over your shoulder!")
+    );
+    return;
+  }
+  const nm = them ? them.prenom : "someone who left the draw";
+  box.append(
+    h("div", { class: "reveal" },
+      h("p", { class: "hint" }, "This year, you're spoiling…"),
+      h("div", { class: "pop", html: buddy(buddyOf(them, pick.to)) }),
+      h("p", { class: "name" }, nm),
+      h("p", { class: "hint" }, "🤫 It's our little secret!")),
+    note(S.theirList, false, nm),
+    h("div", { class: "row c" }, h("button", { class: "btn btn-sm", type: "button", onclick: () => { S.revealed = false; render(); } }, "Close the box"))
+  );
+}
+
+function photo(id, big) {
+  const src = "/_blob/" + id;
+  const a = h("a", { class: "ph" + (big ? " ph-big" : ""), href: src, target: "_blank", rel: "noopener noreferrer", "aria-label": "Open the photo" });
+  const img = h("img", { src, alt: "", loading: "lazy" });
+  img.onerror = () => { a.classList.add("broken"); a.replaceChildren("📷"); a.title = "Photo unavailable"; };
+  a.append(img);
+  return a;
+}
+
+function note(items, mine, who) {
+  const ul = h("ul", null, items.map(it => {
+    const t = h("span", { class: "t" }, it.t || "");
+    if (it.u && /^https:\/\//i.test(it.u)) t.append(h("a", { href: it.u, target: "_blank", rel: "noopener noreferrer" }, "see link ↗"));
+    const img = it.img && /^[0-9a-f]{32}$/.test(it.img) ? photo(it.img, !mine) : null;
+    return h("li", { class: img ? "has-img" : "" }, h("span", { class: "hrt", "aria-hidden": "true" }, "♥"), img, t,
+      mine ? h("button", { class: "x", type: "button", "aria-label": "Remove " + (it.t || "this idea"), onclick: () => removeItem(it.id) }, "×") : null);
+  }));
+  return h("div", { class: "note", style: "text-align:left" },
+    h("p", null, "Dear Santa, I'd love…"),
+    items.length ? ul : h("p", { class: "none" }, mine ? "(nothing yet! add an idea just below)" : "(no ideas yet… their list will show up here on its own)"),
+    h("p", { class: "sig" }, "xoxo " + (who || ""))
+  );
+}
+function renderMyNote() { const m = me(); $("#myNote").replaceChildren(note(S.myList, true, m ? m.prenom : "")); }
+
+function renderGang() {
+  const ids = Object.keys(S.members).sort((a, b) => (S.members[a].joinedAt || 0) - (S.members[b].joinedAt || 0));
+  $("#gangCard").hidden = !ids.length;
+  const ph = phase();
+  const done = ids.filter(id => drew(S.members[id])).length;
+  $("#meter").hidden = ph !== "pige";
+  $("#meterTxt").textContent = done + "/" + ids.length + " have drawn";
+  $("#meter .bar span").style.width = ids.length ? (done / ids.length * 100) + "%" : "0";
+  const g = $("#gang"); g.innerHTML = "";
+  ids.forEach(id => {
+    const m = S.members[id], d = drew(m);
+    g.append(h("div", { class: "mem" + (d ? " done" : "") },
+      h("div", { class: "av", html: buddy(buddyOf(m, id)) }),
+      h("span", { class: "nm" }, m.prenom + (id === S.uid ? " (you)" : "")),
+      ph === "pige" ? h("span", { class: "st" }, d ? "drew ✓" : "not yet") : h("span", { class: "st" }, "signed up"),
+      boss() && ph === "inscriptions" && id !== S.uid
+        ? h("button", { class: "x", type: "button", "aria-label": "Remove " + m.prenom, onclick: () => removeMember(id) }, "×") : null
+    ));
+  });
+  renderMyNote();
+}
+
+function fillEvInputs() {
+  if (!S.isOwner) return;
+  const c = cfg();
+  for (const [id, k] of [["evName", "name"], ["evBudget", "budget"], ["evDate", "date"]]) {
+    const el = $("#" + id);
+    if (document.activeElement !== el && !el.dataset.dirty) el.value = c[k] || "";
+  }
+}
+
+function renderAdmin() {
+  const box = $("#adminActions"); box.innerHTML = "";
+  const n = Object.keys(S.members).length, ph = phase();
+  if (ph === "inscriptions") {
+    box.append(
+      h("p", { class: "hint" }, n < 3
+        ? "You need at least 3 people. Invite the family with the Share button, then everyone signs up here. Sign yourself up too!"
+        : "Once the whole family has signed up, open the draw. After that, nobody else can sign up."),
+      h("div", { class: "row" }, h("button", { class: "btn btn-red", type: "button", disabled: n < 3 ? "" : false, onclick: startDraw }, "Open the draw (" + n + " people)"))
+    );
+  } else {
+    box.append(
+      h("p", { class: "hint" }, "The draw is open! Everyone draws whenever they want. To add or remove someone, restart the draw: everyone will have to draw again."),
+      h("div", { class: "row" }, h("button", { class: "btn btn-sm", type: "button", onclick: resetDraw },
+        S.resetArmed ? "Confirm: everyone draws again" : "Restart the draw"))
+    );
+  }
+}
+
+/* ---------- Actions ---------- */
+async function saveProfile() {
+  const prenom = $("#joinName").value.trim();
+  const err = $("#joinErr");
+  if (!prenom) return showErr(err, "Type your first name so the family knows it's you.");
+  const dup = Object.entries(S.members).some(([id, m]) => id !== S.uid && (m.prenom || "").toLowerCase() === prenom.toLowerCase());
+  if (dup) return showErr(err, "Someone already has that name. Add an initial, like \"" + prenom + " B.\"");
+  showErr(err, "");
+  const btn = $("#joinBtn"); btn.disabled = true;
+  try {
+    const ref = S.db.doc("members/" + S.uid);
+    if (me()) await ref.update({ prenom, buddy: S.buddy });
+    else await ref.set({ prenom, buddy: S.buddy, joinedAt: Date.now(), drewRound: 0 });
+    S.editing = false; render();
+  } catch (e) {
+    showErr(err, e.code === "invalid_argument" ? READ_ONLY : "Oops, that didn't work. Try again in a moment.");
+  } finally { btn.disabled = false; }
+}
+
+let leaveArmed = false;
+async function leave() {
+  if (!leaveArmed) { leaveArmed = true; $("#leaveBtn").textContent = "Confirm: leave the draw"; return; }
+  leaveArmed = false;
+  try { await S.db.doc("members/" + S.uid).delete(); S.editing = false; render(); }
+  catch (e) { showErr($("#joinErr"), "Couldn't remove you right now."); }
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+async function doDraw() {
+  if (S.drawing) return;
+  S.drawing = true; render();
+  const r = round();
+  const fail = msg => { S.drawing = false; render(); showErr($("#drawErr"), msg); };
+  try {
+    const takenCol = S.db.collection("rounds/r" + r + "/taken");
+    const snap = await takenCol.get();
+    const taken = new Set(snap.docs.map(d => d.id));
+    const ids = Object.keys(S.members);
+    const othersToDraw = ids.filter(id => id !== S.uid && !drew(S.members[id]));
+    const free = ids.filter(id => !taken.has(id));
+    let cands = free.filter(id => id !== S.uid);
+    // Never leave the last person with only themselves to draw
+    if (othersToDraw.length === 1) {
+      const last = othersToDraw[0];
+      cands = cands.filter(c => { const rest = free.filter(x => x !== c); return !(rest.length === 1 && rest[0] === last); });
+    }
+    shuffle(cands);
+    for (const c of cands) {
+      const ref = takenCol.doc(c);
+      const lease = await ref.acquire({ holder: S.uid, ttlMs: 5000 });
+      if (!lease.acquired) continue;
+      const cur = await ref.get();
+      if (cur.exists) continue;
+      await ref.set({ at: Date.now() });
+      await S.db.doc("data/users/" + S.uid + "/pick").set({ round: r, to: c });
+      await S.db.doc("members/" + S.uid).update({ drewRound: r });
+      S.pick = { round: r, to: c };
+      await new Promise(res => setTimeout(res, 900));
+      S.drawing = false; S.revealed = true;
+      watchTheirList(); render();
+      return;
+    }
+    fail("There's nobody left for you to draw. Ask the organizer to restart the draw.");
+  } catch (e) {
+    fail(e.code === "invalid_argument" ? READ_ONLY : "The draw didn't work. Try again in a moment.");
+  }
+}
+
+/* ---------- Wish list + photos ---------- */
+let listQueue = Promise.resolve();
+function saveList(items) {
+  S.myList = items; renderMyNote();
+  listQueue = listQueue.then(() => S.db.doc("wishlists/" + S.uid).set({ items })).then(
+    () => showErr($("#listErr"), ""),
+    () => showErr($("#listErr"), "Your list wasn't saved. Try again in a moment."));
+}
+
+// Shrink big phone photos before uploading (keeps the list quick to load)
+async function shrink(file) {
+  if (file.type === "image/gif") return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 1.5e6) return file;
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(res => c.toBlob(res, "image/jpeg", .85));
+    return blob || file;
+  } catch (e) { return file; }
+}
+
+function setPhoto(file) {
+  if (S.photo && S.photo.preview) URL.revokeObjectURL(S.photo.preview);
+  S.photo = file ? { file, preview: URL.createObjectURL(file) } : null;
+  $("#thumb").hidden = !S.photo;
+  $("#photoHint").hidden = !!S.photo;
+  if (S.photo) $("#thumbImg").src = S.photo.preview;
+  $("#itemPhoto").value = "";
+}
+
+async function addItem() {
+  if (S.adding) return;
+  const t = $("#itemText").value.trim(); let u = $("#itemLink").value.trim();
+  const err = $("#listErr");
+  if (!t && !S.photo) return showErr(err, "Write your gift idea first, or add a photo.");
+  if (u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+  if (u.startsWith("http://")) u = "https://" + u.slice(7);
+  if (S.myList.length >= 40) return showErr(err, "Your list is already nice and full! Remove an idea before adding another.");
+  showErr(err, "");
+  let img = "";
+  const btn = $("#addItem");
+  if (S.photo) {
+    if (!S.assets) return showErr(err, "Photos aren't available for you here. Ask the organizer to invite you as an Editor.");
+    S.adding = true; btn.disabled = true; btn.textContent = "Uploading…";
+    try {
+      const blob = await shrink(S.photo.file);
+      const res = await S.assets.upload(blob, blob.type ? undefined : { type: "image/jpeg" });
+      img = res.id;
+    } catch (e) {
+      const msg = {
+        too_large: "That photo is too big. Try a smaller one.",
+        unsupported_type: "That file type isn't supported. Use a JPG, PNG, GIF or WebP photo.",
+        quota_or_state: "There's no more room for photos. Remove some old ones first.",
+        rate_limited: "Too many uploads at once. Wait a few seconds and try again."
+      }[e && e.code] || "The photo didn't upload. Try again in a moment.";
+      S.adding = false; btn.disabled = false; btn.textContent = "+ Add";
+      return showErr(err, msg);
+    }
+    S.adding = false; btn.disabled = false; btn.textContent = "+ Add";
+  }
+  saveList([...S.myList, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t, u, img }]);
+  $("#itemText").value = ""; $("#itemLink").value = ""; setPhoto(null); $("#itemText").focus();
+}
+function removeItem(id) {
+  const it = S.myList.find(x => x.id === id);
+  saveList(S.myList.filter(x => x.id !== id));
+  if (it && it.img && S.assets) S.assets.delete(it.img).catch(() => {});
+}
+
+/* ---------- Organizer ---------- */
+async function saveEvent() {
+  const data = { ...cfg(), name: $("#evName").value.trim(), budget: $("#evBudget").value.trim(), date: $("#evDate").value.trim() };
+  if (!data.phase) data.phase = "inscriptions";
+  if (!data.round) data.round = 0;
+  try {
+    await S.db.doc("config/main").set(data);
+    ["evName", "evBudget", "evDate"].forEach(id => delete $("#" + id).dataset.dirty);
+    $("#saveMsg").textContent = "Saved ✓"; setTimeout(() => $("#saveMsg").textContent = "", 2000);
+  } catch (e) { showErr($("#adminErr"), "Couldn't save right now."); }
+}
+async function startDraw() {
+  try { await S.db.doc("config/main").set({ ...cfg(), phase: "pige", round: round() + 1 }); }
+  catch (e) { showErr($("#adminErr"), "Couldn't open the draw right now."); }
+}
+async function resetDraw() {
+  if (!S.resetArmed) { S.resetArmed = true; renderAdmin(); return; }
+  S.resetArmed = false;
+  try { await S.db.doc("config/main").set({ ...cfg(), phase: "inscriptions" }); S.revealed = false; }
+  catch (e) { showErr($("#adminErr"), "Couldn't restart the draw right now."); }
+}
+async function removeMember(id) {
+  try { await S.db.doc("members/" + id).delete(); }
+  catch (e) { showErr($("#adminErr"), "Couldn't remove that person right now."); }
+}
+
+$("#joinBtn").onclick = saveProfile;
+$("#joinName").onkeydown = e => { if (e.key === "Enter") saveProfile(); };
+$("#cancelEdit").onclick = () => { S.editing = false; render(); };
+$("#leaveBtn").onclick = leave;
+$("#editProfile").onclick = () => { const m = me(); if (!m) return; S.editing = true; S.buddy = buddyOf(m, S.uid); $("#joinName").value = m.prenom || ""; render(); };
+$("#addItem").onclick = addItem;
+$("#itemText").onkeydown = e => { if (e.key === "Enter") addItem(); };
+$("#itemLink").onkeydown = e => { if (e.key === "Enter") addItem(); };
+$("#itemPhoto").onchange = e => { const f = e.target.files && e.target.files[0]; if (f) setPhoto(f); };
+$("#thumbClear").onclick = () => setPhoto(null);
+$("#saveEv").onclick = saveEvent;
+$("#viewBtn").onclick = () => { S.asFamily = !S.asFamily; if (!S.asFamily) setDemo(""); else render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+$("#demoSel").onchange = e => setDemo(e.target.value);
+["evName", "evBudget", "evDate"].forEach(id => $("#" + id).oninput = e => e.target.dataset.dirty = "1");
+
+boot();
+</script>
+
+</body></html>
