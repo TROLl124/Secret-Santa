@@ -18,7 +18,7 @@ create table public.members (
   user_id    uuid primary key default auth.uid() references auth.users on delete cascade,
   prenom     text not null check (char_length(btrim(prenom)) between 1 and 30),
   buddy      text not null default 'biscuit'
-             check (buddy in ('biscuit', 'neige', 'renne', 'pingouin', 'ourson', 'sapin')),
+             check (buddy in ('biscuit', 'neige', 'renne', 'pingouin', 'ourson', 'sapin', 'grenouille')),
   joined_at  timestamptz not null default now(),
   drew_round int not null default 0
 );
