@@ -493,9 +493,15 @@ async function boot() {
   const { data } = await S.sb.auth.getSession();
   S.sb.auth.onAuthStateChange((ev, session) => {
     if (session && !S.uid) start(session);
-    if (ev === "SIGNED_OUT") location.reload();
+    if (ev === "SIGNED_OUT" && S.uid) location.reload();
   });
-  if (data.session) start(data.session);
+  let session = data.session;
+  if (session) {
+    // A saved sign-in can outlive its account (e.g. after the organizer wipes everyone): check it's still real
+    const { error } = await S.sb.auth.getUser();
+    if (error && error.status >= 400 && error.status < 500) { await S.sb.auth.signOut({ scope: "local" }); session = null; }
+  }
+  if (session) start(session);
   else { status(""); $("#signinCard").hidden = false; }
 }
 
