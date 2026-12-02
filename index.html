@@ -257,11 +257,14 @@ footer { text-align: center; color: var(--muted); font-weight: 700; font-size: .
   <section class="card" id="signinCard" hidden>
     <span class="doodle" data-d="star"></span>
     <h2>Hello there!</h2>
-    <p class="hint" id="signinHint">Type your email and we'll send you a magic link. Tap it and you're in, no password needed.</p>
-    <label for="signinEmail">Your email
-      <input id="signinEmail" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email" inputmode="email">
+    <p class="hint" id="signinHint">Type your first name and a secret word. First time here? Just make one up (6 letters or more) and remember it: it's how you get back in from another phone or computer.</p>
+    <label for="signinName">Your first name
+      <input id="signinName" maxlength="30" placeholder="Camille" autocomplete="username" autocapitalize="words">
     </label>
-    <div class="row c"><button class="btn btn-red" id="signinBtn" type="button">Send me the link</button></div>
+    <label for="signinPass">Your secret word
+      <input id="signinPass" type="password" maxlength="72" placeholder="6 letters or more" autocomplete="current-password">
+    </label>
+    <div class="row c"><button class="btn btn-red" id="signinBtn" type="button">Let me in!</button></div>
     <p class="err" id="signinErr" hidden></p>
   </section>
 
@@ -486,28 +489,21 @@ const OOPS = "Oops, that didn't work. Check your connection and try again in a m
 /* ---------- Start ---------- */
 async function boot() {
   if (!window.supabase) { status("The page couldn't load. Check your connection and reload."); return; }
-  // A used or expired email link comes back with an error in the address: explain it instead of failing silently
-  const back = new URLSearchParams(location.hash.slice(1));
-  const linkError = back.get("error_code") || back.get("error");
-  if (linkError) history.replaceState(null, "", location.pathname);
-  S.sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true } });
+  S.sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, detectSessionInUrl: false } });
   const { data } = await S.sb.auth.getSession();
   S.sb.auth.onAuthStateChange((ev, session) => {
     if (session && !S.uid) start(session);
     if (ev === "SIGNED_OUT") location.reload();
   });
   if (data.session) start(data.session);
-  else {
-    status(""); $("#signinCard").hidden = false;
-    if (linkError) showErr($("#signinErr"), linkError === "otp_expired"
-      ? "That sign-in link has already been used or has expired. Each link works only once: ask for a new one below and use the newest email."
-      : "That sign-in link didn't work. Ask for a new one below and use the newest email.");
-  }
+  else { status(""); $("#signinCard").hidden = false; }
 }
 
 function start(session) {
   if (S.uid) return;
   S.uid = session.user.id;
+  const given = session.user.user_metadata && session.user.user_metadata.name;
+  if (given && !$("#joinName").value) $("#joinName").value = given;
   $("#signinCard").hidden = true;
   $("#signoutWrap").hidden = false;
   $("#photoRow").hidden = false;
@@ -776,7 +772,7 @@ function renderAdmin() {
   if (ph === "inscriptions") {
     box.append(
       h("p", { class: "hint" }, n < 3
-        ? "You need at least 3 people. Send the family the link to this page; everyone signs in with their email and joins here. Sign yourself up too!"
+        ? "You need at least 3 people. Send the family the link to this page; everyone signs in with their first name and a secret word, then joins here. Sign yourself up too!"
         : "Once the whole family has signed up, open the draw. After that, nobody else can sign up."),
       h("div", { class: "row" }, h("button", { class: "btn btn-red", type: "button", disabled: n < 3 ? "" : false, onclick: startDraw }, "Open the draw (" + n + " people)"))
     );
@@ -793,19 +789,38 @@ function renderAdmin() {
 // Supabase returns errors instead of throwing them; this turns them back into exceptions.
 async function must(q) { const { data, error } = await q; if (error) throw error; return data; }
 
-async function sendLink() {
-  const email = $("#signinEmail").value.trim();
+// No emails: each person signs in with their first name + a secret word.
+// Under the hood that becomes a Supabase account with a made-up address that never receives mail.
+function loginFor(name) {
+  const plain = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const id = plain || Array.from(new TextEncoder().encode(name.toLowerCase()), b => b.toString(16).padStart(2, "0")).join("");
+  return id + "@family.secret-santa.example.com";
+}
+
+async function signIn() {
+  const name = $("#signinName").value.trim(), password = $("#signinPass").value;
   const err = $("#signinErr");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr(err, "That email doesn't look quite right.");
+  if (!name) return showErr(err, "Type your first name.");
+  if (password.length < 6) return showErr(err, "Your secret word needs at least 6 letters.");
   showErr(err, "");
-  const btn = $("#signinBtn"); btn.disabled = true; btn.textContent = "Sending…";
-  const { error } = await S.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-  btn.disabled = false; btn.textContent = "Send me the link";
-  if (error) return showErr(err, error.status === 429
-    ? "Too many sign-in emails were sent just now. Wait a few minutes and try again."
-    : "Couldn't send the email. Try again in a moment.");
-  $("#signinHint").textContent = "📬 Check your inbox (and your spam folder) for the sign-in email, then tap the link inside. It opens this page, signed in.";
-  btn.textContent = "Send it again";
+  const btn = $("#signinBtn"); btn.disabled = true; btn.textContent = "Opening the door…";
+  const done = msg => { btn.disabled = false; btn.textContent = "Let me in!"; if (msg) showErr(err, msg); };
+  const email = loginFor(name);
+  try {
+    let r = await S.sb.auth.signInWithPassword({ email, password });
+    if (!r.error) { done(); return start(r.data.session); }
+    if (r.error.code !== "invalid_credentials" && r.error.status !== 400) return done(OOPS);
+    // Not signed in: either a new person, or the wrong secret word for an existing name
+    r = await S.sb.auth.signUp({ email, password, options: { data: { name } } });
+    if (r.error) {
+      return done(/already registered|already exists/i.test(r.error.message)
+        ? "That name is already taken and the secret word doesn't match. Try again, or add an initial (like \"" + name + " B.\") if it's someone else."
+        : /password/i.test(r.error.message) ? "That secret word is too easy to guess. Try a longer one."
+        : OOPS);
+    }
+    if (!r.data.session) return done("Almost! The organizer needs to turn off \"Confirm email\" in Supabase before anyone can get in.");
+    done(); start(r.data.session);
+  } catch (e) { done(OOPS); }
 }
 
 async function claimOrganizer() {
@@ -975,8 +990,9 @@ $("#viewBtn").onclick = () => { S.asFamily = !S.asFamily; if (!S.asFamily) setDe
 $("#demoSel").onchange = e => setDemo(e.target.value);
 ["evName", "evBudget", "evDate"].forEach(id => $("#" + id).oninput = e => e.target.dataset.dirty = "1");
 
-$("#signinBtn").onclick = sendLink;
-$("#signinEmail").onkeydown = e => { if (e.key === "Enter") sendLink(); };
+$("#signinBtn").onclick = signIn;
+$("#signinName").onkeydown = e => { if (e.key === "Enter") $("#signinPass").focus(); };
+$("#signinPass").onkeydown = e => { if (e.key === "Enter") signIn(); };
 $("#claimBtn").onclick = claimOrganizer;
 $("#signoutBtn").onclick = () => S.sb.auth.signOut();
 
