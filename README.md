@@ -1,6 +1,6 @@
 # Secret Santa
 
-A cozy, storybook-style Secret Santa page for the family: everyone signs in with their email, picks a little character, draws a name in secret, and keeps a wish list (with links and photos) that only their Secret Santa can read.
+A cozy, storybook-style Secret Santa page for the family: everyone signs in with their first name and a secret word, picks a little character, draws a name in secret, and keeps a wish list (with links and photos) that only their Secret Santa can read.
 
 ## How it runs
 
