@@ -177,3 +177,19 @@ create policy "photos upload own" on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "photos delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------- Locked wish-list ideas ----------
+create function public.keep_locked_items() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if exists (
+    select 1 from jsonb_array_elements(old.items) o
+    where (o ->> 'locked')::boolean is true
+      and not exists (select 1 from jsonb_array_elements(new.items) n where n = o)
+  ) then
+    raise exception 'locked_item';
+  end if;
+  return new;
+end $$;
+create trigger wishlists_keep_locked before update on public.wishlists
+  for each row execute function public.keep_locked_items();

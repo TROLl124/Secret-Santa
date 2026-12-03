@@ -129,6 +129,7 @@ input::placeholder { color: #c2ab99; font-weight: 500; }
 .note .sig { text-align: right; }
 .x { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-family: var(--body); font-weight: 800; font-size: .95rem; line-height: 1; cursor: pointer; }
 .x:hover { background: var(--red); color: #fff; }
+.note .lock { flex: none; width: 28px; text-align: center; font-size: 1rem; cursor: help; }
 .addform { display: grid; grid-template-columns: 1.5fr 1fr auto; gap: 10px; align-items: end; }
 @media (max-width: 520px) { .addform { grid-template-columns: 1fr; } }
 
@@ -744,7 +745,9 @@ function note(items, mine, who) {
     if (it.u && /^https:\/\//i.test(it.u)) t.append(h("a", { href: it.u, target: "_blank", rel: "noopener noreferrer" }, "see link ↗"));
     const img = it.img && PHOTO_PATH.test(it.img) ? photo(it.img, !mine) : null;
     return h("li", { class: img ? "has-img" : "" }, h("span", { class: "hrt", "aria-hidden": "true" }, "♥"), img, t,
-      mine ? h("button", { class: "x", type: "button", "aria-label": "Remove " + (it.t || "this idea"), onclick: () => removeItem(it.id) }, "×") : null);
+      !mine ? null
+        : it.locked ? h("span", { class: "lock", title: "This one stays! 😄", "aria-label": "Locked: this idea stays on your list" }, "🔒")
+        : h("button", { class: "x", type: "button", "aria-label": "Remove " + (it.t || "this idea"), onclick: () => removeItem(it.id) }, "×"));
   }));
   return h("div", { class: "note", style: "text-align:left" },
     h("p", null, "Dear Santa, I'd love…"),
@@ -964,6 +967,7 @@ async function addItem() {
 }
 function removeItem(id) {
   const it = S.myList.find(x => x.id === id);
+  if (it && it.locked) return;
   saveList(S.myList.filter(x => x.id !== id));
   if (it && it.img) S.sb.storage.from("photos").remove([it.img]).catch(() => {});
 }
