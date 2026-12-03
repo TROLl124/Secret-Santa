@@ -436,8 +436,21 @@ const BUDDIES = {
      <circle cx="20.8" cy="16.2" r="1.9" fill="#fff" stroke="none"/><circle cx="46.8" cy="16.2" r="1.9" fill="#fff" stroke="none"/>
      <ellipse cx="15" cy="33" rx="4.5" ry="3" fill="#f6a39a" stroke="none"/><ellipse cx="49" cy="33" rx="4.5" ry="3" fill="#f6a39a" stroke="none"/>
      <path d="M26 31q6 6 12 0" fill="none" stroke-width="2.2"/>`) },
+  // Organizer-only character
+  grincheux: { label: "Grump", bossOnly: true, draw: () => svg("0 0 64 64",
+ `<path d="M13 64q1-11 19-11t19 11z" fill="#e0525b"/>
+  <path d="M18 53q14 8 28 0v4.5q-14 8-28 0z" fill="#fff" stroke-width="2"/>
+  <path d="M13 37l-6 1 4-4-5-3 6-1q2-13 20-13t20 13l6 1-5 3 4 4-6-1q-3 14-19 14t-19-14z" fill="#8fc65a"/>
+  <path d="M18 23Q22 6 39 6q12 1 17 13l-5 3q-4-8-12-8-8 0-14 9z" fill="#e0525b"/>
+  <circle cx="54" cy="23" r="4.5" fill="#fff"/>
+  <rect x="13" y="19" width="38" height="8" rx="4" fill="#fff"/>
+  <path d="M18 30.5l10.5 4M46 30.5l-10.5 4" fill="none" stroke-width="3"/>
+  <path d="M19 37q5-5 10.5-.5q-5 4.5-10.5.5z" fill="#f7d54a" stroke-width="2"/><path d="M45 37q-5-5-10.5-.5q5 4.5 10.5.5z" fill="#f7d54a" stroke-width="2"/>
+  <circle cx="26" cy="37" r="2" fill="${K}" stroke="none"/><circle cx="38" cy="37" r="2" fill="${K}" stroke="none"/>
+  <path d="M31 41.5h2" stroke-width="2.4"/>
+  <path d="M21 44q11 8.5 22 0" fill="none" stroke-width="2.4"/><path d="M20 42.5l1.6 2M44 42.5l-1.6 2" fill="none" stroke-width="2"/>`) },
 };
-const BKEYS = Object.keys(BUDDIES);
+const BKEYS = Object.keys(BUDDIES).filter(k => !BUDDIES[k].bossOnly);
 // The frog doubles as the browser-tab icon
 document.head.append(Object.assign(document.createElement("link"), { rel: "icon", type: "image/svg+xml",
   href: "data:image/svg+xml," + encodeURIComponent(BUDDIES.grenouille.draw().replace('class="bud"', 'width="64" height="64"')) }));
@@ -622,7 +635,8 @@ function renderJoin() {
   $("#cancelEdit").hidden = !m;
   $("#leaveBtn").hidden = !m || phase() !== "inscriptions";
   const g = $("#buddyGrid"); g.innerHTML = "";
-  BKEYS.forEach(k => g.append(h("button", {
+  const keys = S.isOwner || (m && m.buddy === "grincheux") ? [...BKEYS, "grincheux"] : BKEYS;
+  keys.forEach(k => g.append(h("button", {
     type: "button", "aria-pressed": S.buddy === k ? "true" : "false",
     onclick: () => { S.buddy = k; renderJoin(); }
   }, h("span", { class: "pic", html: buddy(k) }), BUDDIES[k].label)));
